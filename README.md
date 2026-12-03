@@ -1,0 +1,46 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
+  <img alt="HarrisonCN. Quiet tools. Vast ideas. Security for AI agents. Motion for the web." src="./assets/hero-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/intro-dark.svg">
+  <img alt="Hi, I'm Misson. I build at the edges. Gateways that keep AI agents in line. Motion that makes the web feel alive. Worlds in 3D you can step inside." src="./assets/intro-light.svg" width="100%">
+</picture>
+
+<a href="https://github.com/HarrisonCN/sigilrail">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/sigilrail-dark.svg">
+  <img alt="Sigilrail. The security gateway for AI agents." src="./assets/sigilrail-light.svg" width="100%">
+</picture>
+</a>
+
+<a href="https://github.com/HarrisonCN/Motionary">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/motionary-dark.svg">
+  <img alt="Motionary. Motion, for every web page." src="./assets/motionary-light.svg" width="100%">
+</picture>
+</a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/numbers-dark.svg">
+  <img alt="Motionary by the numbers: 262 Web Components, 214 scroll presets, 156 effects, 6 frameworks." src="./assets/numbers-light.svg" width="100%">
+</picture>
+
+<a href="https://github.com/HarrisonCN/personal-blog"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/blog-dark.svg"><img alt="Personal Blog. Liquid-glass UI, a breathing background and cursor trails." src="./assets/blog-light.svg" width="49%"></picture></a>&nbsp;<a href="https://github.com/HarrisonCN/personal-blog-template"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/template-dark.svg"><img alt="Blog Template. A personal blog, ready to use." src="./assets/template-light.svg" width="49%"></picture></a>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/toolkit-dark.svg">
+  <img alt="The toolkit: TypeScript, JavaScript, HTML, CSS, Web Components, React, Vue, Svelte, WebGL, Three.js, MCP, A2A, AI agents, Electron, Unreal Engine 5, Unity, Blender." src="./assets/toolkit-light.svg" width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/closing-dark.svg">
+  <img alt="大音希声，大象无形。The greatest music has the faintest notes. The greatest form has no shape." src="./assets/closing-light.svg" width="100%">
+</picture>
+
+<sub><a href="https://www.newlife.asia/blog">Blog</a> &nbsp;&nbsp;·&nbsp;&nbsp; <a href="https://x.com/RockLeXe">X</a></sub>
+
+</div>
