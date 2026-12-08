@@ -41,6 +41,6 @@
   <img alt="大音希声，大象无形。The greatest music has the faintest notes. The greatest form has no shape." src="./assets/closing-light.svg" width="100%">
 </picture>
 
-<sub><a href="https://www.newlife.asia/blog">Blog</a> &nbsp;&nbsp;·&nbsp;&nbsp; <a href="https://x.com/RockLeXe">X</a></sub>
+<sub><a href="https://www.newlife.asia/blog">Blog</a> &nbsp;&nbsp;·&nbsp;&nbsp; <a href="https://x.com/OAIerLec">X</a> &nbsp;&nbsp;·&nbsp;&nbsp; <a href="https://www.tiktok.com/@mostlinkfor">Tiktok</a> &nbsp;&nbsp;·&nbsp;&nbsp; <a href="https://discord.com/channels/@willes_cn">Discord</a></sub>
 
 </div>
