@@ -32,6 +32,18 @@
 <a href="https://github.com/HarrisonCN/personal-blog"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/blog-dark.svg"><img alt="Personal Blog. Liquid-glass UI, a breathing background and cursor trails." src="./assets/blog-light.svg" width="49%"></picture></a>&nbsp;<a href="https://github.com/HarrisonCN/personal-blog-template"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/template-dark.svg"><img alt="Blog Template. A personal blog, ready to use." src="./assets/template-light.svg" width="49%"></picture></a>
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/contributions-dark.svg">
+  <img alt="Contributions in the last year, as a calendar heatmap. Updated daily." src="./assets/contributions-light.svg" width="100%">
+</picture>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/rings-dark.svg"><img alt="The year, in rings: active days, commits and pull requests." src="./assets/rings-light.svg" width="49%"></picture>&nbsp;<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/streaks-dark.svg"><img alt="Streaks: longest and current run of days with contributions." src="./assets/streaks-light.svg" width="49%"></picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/repos-dark.svg">
+  <img alt="Where the year went: commits and pull requests, by project." src="./assets/repos-light.svg" width="100%">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/toolkit-dark.svg">
   <img alt="The toolkit: TypeScript, JavaScript, HTML, CSS, Web Components, React, Vue, Svelte, WebGL, Three.js, MCP, A2A, AI agents, Electron, Unreal Engine 5, Unity, Blender." src="./assets/toolkit-light.svg" width="100%">
 </picture>
