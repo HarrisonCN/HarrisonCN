@@ -1,9 +1,11 @@
 <div align="center">
 
+<a href="https://raw.githubusercontent.com/HarrisonCN/HarrisonCN/main/liquid-glass.user.js" title="Install Liquid Glass">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/hero-dark.svg">
-  <img alt="HarrisonCN. Quiet tools. Vast ideas. Security for AI agents. Motion for the web." src="./assets/hero-light.svg" width="100%">
+  <img alt="HarrisonCN. Quiet tools. Vast ideas. Security for AI agents. Motion for the web. The round download button installs Liquid Glass." src="./assets/hero-light.svg" width="100%">
 </picture>
+</a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/intro-dark.svg">
