@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      3.0.0
+// @version      3.1.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -18,7 +18,7 @@
 (function () {
 /* Liquid Glass for the HarrisonCN profile: the shared core.
    Black or white stage, one ice-to-cobalt accent, clear glass that bends what is behind it.
-   The page turn is a native view transition: a circle opens from the button. */
+   The turn never waits: the page changes at once and the glass rises in, in a wave from the button. */
 var LiquidGlass = (function () {
   "use strict";
 
@@ -29,11 +29,11 @@ var LiquidGlass = (function () {
     ":root{--lg-base:#F8F9FB;--lg-ink:#0b0c0e;--lg-acc:#1f4fd8;--lg-ice:#8fd3ff;",
     "--lg-tint:rgba(255,255,255,.10);--lg-tint2:rgba(255,255,255,.02);--lg-hi:rgba(255,255,255,.95);--lg-lo:rgba(255,255,255,.40);--lg-side:rgba(255,255,255,.6);",
     "--lg-edge:rgba(10,12,16,.09);--lg-line:rgba(10,12,16,.045);--lg-line5:rgba(10,12,16,.10);--lg-halo:rgba(248,249,251,.9);",
-    "--lg-shadow:0 18px 40px -22px rgba(10,12,16,.30),0 12px 30px -16px rgba(31,79,216,.14);--lg-glow:rgba(31,79,216,.10);--lg-gridacc:rgba(31,79,216,.30)}",
+    "--lg-shadow:0 18px 40px -22px rgba(10,12,16,.30),0 12px 30px -16px rgba(31,79,216,.14);--lg-glow:rgba(31,79,216,.075)}",
     "html.lg-dark{--lg-base:#050608;--lg-ink:#f3f5f8;",
     "--lg-tint:rgba(255,255,255,.045);--lg-tint2:rgba(255,255,255,.008);--lg-hi:rgba(255,255,255,.55);--lg-lo:rgba(255,255,255,.10);--lg-side:rgba(255,255,255,.22);",
     "--lg-edge:rgba(0,0,0,.65);--lg-line:rgba(255,255,255,.035);--lg-line5:rgba(255,255,255,.08);--lg-halo:rgba(5,6,8,.8);",
-    "--lg-shadow:0 22px 50px -24px rgba(0,0,0,.9),0 12px 32px -16px rgba(80,150,255,.16);--lg-glow:rgba(143,211,255,.09);--lg-gridacc:rgba(143,211,255,.32)}",
+    "--lg-shadow:0 22px 50px -24px rgba(0,0,0,.9),0 12px 32px -16px rgba(80,150,255,.16);--lg-glow:rgba(143,211,255,.085)}",
 
     /* the button */
     ".lg-anchor{position:relative;display:block}",
@@ -66,18 +66,21 @@ var LiquidGlass = (function () {
 
     /* the stage: plain white or black, a grid whose every 5th line is stronger and which fades at the edges,
        and one focus of light that lights the grid around it */
-    ".lg-bg{display:none}",
-    "html.lg-on .lg-bg{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--lg-base)}",
-    ".lg-grid,.lg-focus-grid{position:absolute;inset:0;background-image:",
+    ".lg-bg,.lg-light{display:none}",
+    "html.lg-on .lg-bg{display:block;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--lg-base);animation:lg-fade .45s ease-out both}",
+    ".lg-grid{position:absolute;inset:0;background-image:",
     "linear-gradient(to right,var(--lg-line5) 1px,transparent 1px),linear-gradient(to bottom,var(--lg-line5) 1px,transparent 1px),",
     "linear-gradient(to right,var(--lg-line) 1px,transparent 1px),linear-gradient(to bottom,var(--lg-line) 1px,transparent 1px);",
-    "background-size:" + GRID * 5 + "px " + GRID * 5 + "px," + GRID * 5 + "px " + GRID * 5 + "px," + GRID + "px " + GRID + "px," + GRID + "px " + GRID + "px;background-position:0 0}",
-    ".lg-grid{-webkit-mask-image:radial-gradient(ellipse 80% 75% at 50% 45%,#000 35%,transparent 100%);mask-image:radial-gradient(ellipse 80% 75% at 50% 45%,#000 35%,transparent 100%)}",
-    ".lg-focus{position:absolute;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;overflow:hidden;will-change:transform;",
-    "-webkit-mask-image:radial-gradient(closest-side,#000,transparent);mask-image:radial-gradient(closest-side,#000,transparent)}",
-    ".lg-focus-glow{position:absolute;inset:0;background:radial-gradient(closest-side,var(--lg-glow),transparent)}",
-    ".lg-focus-grid{inset:auto;left:0;top:0;width:100vw;height:100vh;will-change:transform;",
-    "--lg-line5:var(--lg-gridacc);--lg-line:color-mix(in srgb,var(--lg-gridacc) 45%,transparent)}",
+    "background-size:" + GRID * 5 + "px " + GRID * 5 + "px," + GRID * 5 + "px " + GRID * 5 + "px," + GRID + "px " + GRID + "px," + GRID + "px " + GRID + "px;background-position:0 0;",
+    "-webkit-mask-image:radial-gradient(ellipse 80% 75% at 50% 45%,#000 35%,transparent 100%);mask-image:radial-gradient(ellipse 80% 75% at 50% 45%,#000 35%,transparent 100%)}",
+    /* the focus of light floats above the page and only ever moves by transform, so nothing under the glass
+       changes and the glass never has to bend its backdrop again while it moves */
+    "html.lg-on .lg-light{display:block;position:fixed;left:0;top:0;width:720px;height:720px;margin:-360px 0 0 -360px;border-radius:50%;",
+    "pointer-events:none;z-index:2147481000;will-change:transform;background:radial-gradient(closest-side,var(--lg-glow),transparent);animation:lg-fade .6s ease-out both}",
+    "@keyframes lg-fade{from{opacity:0}to{opacity:1}}",
+    /* the turn: each piece of glass rises in, in a wave that starts at the button */
+    "html.lg-on .lg-glass.lg-rise{animation:lg-rise .6s " + SPRING + " var(--lg-d,0ms) both}",
+    "@keyframes lg-rise{from{opacity:.25;transform:translate3d(0,8px,0) scale(.985)}to{opacity:1;transform:none}}",
 
     /* the material: clear glass with a bright rim, a neutral shadow and a faint cold one */
     "html.lg-on .lg-glass{border-radius:var(--lg-r,22px)!important;border-color:transparent!important;",
@@ -86,10 +89,7 @@ var LiquidGlass = (function () {
     "-webkit-backdrop-filter:saturate(115%);backdrop-filter:saturate(115%);",
     "box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),inset 1px 0 0 var(--lg-side),inset -1px 0 0 var(--lg-side),",
     "inset 0 0 0 .5px var(--lg-edge),var(--lg-shadow)!important}",
-    "html.lg-on img.lg-glass{transform:translateZ(0)}",
-    /* the turn */
-    "::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}",
-    "::view-transition-new(root){z-index:2}"
+    "html.lg-on img.lg-glass{transform:translateZ(0)}"
   ].join("\n");
 
 
@@ -204,16 +204,17 @@ var LiquidGlass = (function () {
     if (!refractOK) return;
     var w = el.offsetWidth, h = el.offsetHeight;
     if (w < 24 || h < 18) return;
+    /* big panels keep the clear glass without bending: a full-size bend costs too much to draw and warps their own border */
+    if (w > 640 || h > 640 || w * h > 200000) return;
     var id = filterFor(w, h, r);
     el.style.setProperty("backdrop-filter", "url(#" + id + ") saturate(115%)");
   }
 
   /* ---------------------------------------------------------------- the light */
-  function Light(bg) {
+  function Light(spot) {
     /* One focus of light. It follows the pointer with exponential damping (so a fast flick
        never jumps), and with nobody moving it, it traces a figure-eight that loops every 5 s.
-       Only transforms change per frame, so the page is not repainted. */
-    var focus = bg.querySelector(".lg-focus"), grid = bg.querySelector(".lg-focus-grid");
+       Only its transform changes per frame, on the compositor. */
     var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     var x = innerWidth / 2, y = innerHeight * 0.42, tx = x, ty = y, id = 0, last = 0, moved = -1e9, t0 = performance.now();
     var LOOP = 5, TAU = 0.14, IDLE = 1.6;
@@ -222,16 +223,14 @@ var LiquidGlass = (function () {
       var t = ((now - t0) / 1000) % LOOP / LOOP * Math.PI * 2, W = innerWidth, H = innerHeight;
       return [W * (0.5 + 0.24 * Math.sin(t)), H * (0.42 + 0.16 * Math.sin(2 * t))];
     }
-    function put() {
-      focus.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)";
-      grid.style.transform = "translate3d(" + (320 - x).toFixed(1) + "px," + (320 - y).toFixed(1) + "px,0)";
-    }
+    function put() { spot.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0)"; }
     function frame(now) {
       id = requestAnimationFrame(frame);
       if (document.hidden) { last = now; return; }
       var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-      if ((now - moved) / 1000 > IDLE) { var p = loop(now); tx = p[0]; ty = p[1]; }
-      var k = 1 - Math.exp(-dt / ((now - moved) / 1000 > IDLE ? 0.6 : TAU));
+      var idleNow = (now - moved) / 1000 > IDLE;
+      if (idleNow) { var p = loop(now); tx = p[0]; ty = p[1]; }
+      var k = 1 - Math.exp(-dt / (idleNow ? 0.6 : TAU));
       x += (tx - x) * k; y += (ty - y) * k;
       put();
     }
@@ -252,25 +251,25 @@ var LiquidGlass = (function () {
   /* ---------------------------------------------------------------- the switch */
   function create(cfg) {
     var root = document.documentElement;
-    var on = false, busy = false, saved = [], ro = null, btn = null, bg = null, light = null, glassed = [];
-    var cache = new Map();
+    var on = false, saved = [], ro = null, btn = null, bg = null, light = null, glassed = [];
+    var cache = new Map(), done = new Map(), gen = 0, settle = 0;
 
     function load(url) {
       if (!cache.has(url)) cache.set(url, cfg.get(url).then(glassify).then(function (g) {
         var im = new Image(); im.src = g.uri;
         return (im.decode ? im.decode() : Promise.resolve()).then(function () { return g; }, function () { return g; });
-      }));
+      }).then(function (g) { done.set(url, g); return g; }));
       return cache.get(url);
     }
 
     function ensureBg() {
       if (bg && bg.isConnected) return bg;
-      bg = el("div", { class: "lg-bg", "aria-hidden": "true" }, [
-        el("div", { class: "lg-grid" }),
-        el("div", { class: "lg-focus" }, [el("div", { class: "lg-focus-glow" }), el("div", { class: "lg-focus-grid" })])
-      ]);
+      bg = el("div", { class: "lg-bg", "aria-hidden": "true" }, [el("div", { class: "lg-grid" })]);
+      var spot = el("div", { class: "lg-light", "aria-hidden": "true" });
       document.body.prepend(bg);
-      light = Light(bg);
+      document.body.appendChild(spot);
+      if (light) light.stop();
+      light = Light(spot);
       return bg;
     }
 
@@ -302,6 +301,9 @@ var LiquidGlass = (function () {
     function later(el) { if (queue.indexOf(el) < 0) queue.push(el); if (!idleId) idleId = idle(drain, { timeout: 400 }); }
     function drain(d) {
       idleId = 0;
+      /* nothing bends while the glass is still rising in */
+      var wait = settle - performance.now();
+      if (wait > 0) { idleId = setTimeout(function () { idleId = idle(drain, { timeout: 400 }); }, wait); return; }
       while (queue.length && on && d.timeRemaining() > 3) { var e = queue.shift(); if (e.isConnected) refract(e, +e.dataset.lgRad || 0); }
       if (queue.length && on) idleId = idle(drain, { timeout: 400 });
     }
@@ -316,51 +318,81 @@ var LiquidGlass = (function () {
       io.observe(el);
     }
 
-    /* Fetch, glassify and decode every card before the page turns. Never rejects. */
-    function prepare() {
-      var jobs = cfg.cards().map(function (img) {
-        return Promise.all(cfg.items(img).map(function (it) {
+    /* Every picture to swap, with the address of its glass edition. */
+    function targets() {
+      var out = [];
+      cfg.cards().forEach(function (img) {
+        cfg.items(img).forEach(function (it) {
           var url = cfg.urlOf(it.el.getAttribute(it.attr));
-          return url ? load(url).then(function (g) { return { el: it.el, attr: it.attr, g: g, img: img }; }, function () { return null; }) : null;
-        }));
+          if (url) out.push({ el: it.el, attr: it.attr, url: url, img: img });
+        });
       });
-      return Promise.all(jobs).then(function (rows) { return [].concat.apply([], rows).filter(Boolean); }, function () { return []; });
+      return out;
+    }
+    /* Fetch, glassify and decode every card ahead of time. Never rejects. */
+    function prepare() {
+      return Promise.all(targets().map(function (t) { return load(t.url).catch(function () {}); })).then(function () {}, function () {});
+    }
+    function swap(t, g, my) {
+      if (!on || my !== gen || !t.el.isConnected || t.el.getAttribute(t.attr) === g.uri) return;
+      saved.push({ el: t.el, attr: t.attr, old: t.el.getAttribute(t.attr) });
+      t.el.setAttribute(t.attr, g.uri);
+      if (t.el === t.img) { t.img.dataset.lgVbw = g.w; shape(t.img); }
     }
 
-    function apply(ready) {
+    /* The turn never waits: the page changes at once, cards that are ready swap in now, and any
+       still on their way swap in the moment they arrive. */
+    function apply(from) {
+      var my = ++gen;
       root.classList.toggle("lg-dark", cfg.isDark());
       ensureBg();
-      var cardEls = cfg.cards(), waits = [];
-      (ready || []).forEach(function (d) {
-        saved.push({ el: d.el, attr: d.attr, old: d.el.getAttribute(d.attr) });
-        d.el.setAttribute(d.attr, d.g.uri);
-        if (d.el === d.img) d.img.dataset.lgVbw = d.g.w;
-        if (d.el === d.img && d.img.decode) waits.push(d.img.decode().catch(function () {}));
+      on = true;
+      var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      settle = performance.now() + (reduced ? 0 : 900);
+      targets().forEach(function (t) {
+        var g = done.get(t.url);
+        if (g) swap(t, g, my);
+        else load(t.url).then(function (g) { swap(t, g, my); }, function () {});
       });
-      var els = cardEls.concat(cfg.chrome ? cfg.chrome() : []);
+      var els = cfg.cards().concat(cfg.chrome ? cfg.chrome() : []);
       els.forEach(function (el) {
         el.classList.add("lg-glass");
         el.addEventListener("pointermove", track);
         glassed.push(el);
       });
       root.classList.add("lg-on");
-      on = true;
       ro = new ResizeObserver(function (es) { es.forEach(function (e) { shape(e.target); }); });
       glassed.forEach(function (el) { shape(el); ro.observe(el); watch(el); });
+      if (!reduced) rise(from);
       light.start();
       sync();
-      return Promise.race([Promise.all(waits), new Promise(function (r) { setTimeout(r, 180); })]);
+    }
+
+    /* A wave from the button: nearer glass rises first. Only opacity and transform move. */
+    function rise(from) {
+      var diag = Math.hypot(innerWidth, innerHeight) || 1;
+      glassed.forEach(function (el) {
+        var r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > innerHeight + 200) return;
+        var dx = Math.max(r.left - from[0], 0, from[0] - r.right), dy = Math.max(r.top - from[1], 0, from[1] - r.bottom);
+        el.style.setProperty("--lg-d", Math.round(Math.hypot(dx, dy) / diag * 420) + "ms");
+        el.classList.add("lg-rise");
+      });
+      setTimeout(function () {
+        glassed.forEach(function (el) { el.classList.remove("lg-rise"); el.style.removeProperty("--lg-d"); });
+      }, 1200);
     }
 
     function restore() {
+      gen++;
       saved.forEach(function (d) { d.el.setAttribute(d.attr, d.old); });
       saved = [];
       if (ro) { ro.disconnect(); ro = null; }
       if (io) { io.disconnect(); io = null; }
       queue = [];
       glassed.forEach(function (el) {
-        el.classList.remove("lg-glass"); el.removeEventListener("pointermove", track);
-        ["--lg-r", "--mx", "--my", "backdrop-filter"].forEach(function (p) { el.style.removeProperty(p); });
+        el.classList.remove("lg-glass", "lg-rise"); el.removeEventListener("pointermove", track);
+        ["--lg-r", "--mx", "--my", "--lg-d", "backdrop-filter"].forEach(function (p) { el.style.removeProperty(p); });
         delete el.dataset.lgVbw; delete el.dataset.lgSeen; delete el.dataset.lgRad;
       });
       glassed = [];
@@ -378,32 +410,10 @@ var LiquidGlass = (function () {
       btn.classList.toggle("lg-on-light", on ? !cfg.isDark() : !!cfg.firstIsLight());
     }
 
-    /* The turn: a circle opens from the button with a slight spring, and the page inside it
-       is already the other look. The browser animates snapshots on the compositor, so the
-       page itself is changed only once. */
-    function toggle(animated) {
-      if (busy) return;
-      busy = true;
-      if (btn) btn.setAttribute("aria-busy", "true");
-      var going = !on;
-      var work = going ? (warming || Promise.resolve()).then(prepare) : Promise.resolve(null);
-      work.then(function (ready) {
-        var change = function () { if (going) return apply(ready); restore(); };
-        var finish = function () { busy = false; if (btn) btn.removeAttribute("aria-busy"); };
-        var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (animated === false || reduced || !document.startViewTransition) { Promise.resolve(change()).then(finish, finish); return; }
-        var r = btn && btn.isConnected ? btn.getBoundingClientRect() : null;
-        var cx = r && r.width ? r.left + r.width / 2 : innerWidth / 2, cy = r && r.height ? r.top + r.height / 2 : innerHeight / 2;
-        var end = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
-        var t;
-        try { t = document.startViewTransition(change); } catch (e) { Promise.resolve(change()).then(finish, finish); return; }
-        t.ready.then(function () {
-          document.documentElement.animate(
-            { clipPath: ["circle(0px at " + cx + "px " + cy + "px)", "circle(" + end + "px at " + cx + "px " + cy + "px)"] },
-            { duration: 720, easing: SPRING, pseudoElement: "::view-transition-new(root)" });
-        }, function () {});
-        t.finished.then(finish, finish);
-      });
+    function toggle() {
+      var r = btn && btn.isConnected ? btn.getBoundingClientRect() : null;
+      var from = r && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, innerHeight / 2];
+      if (on) restore(); else apply(from);
     }
 
     function mount() {
@@ -473,7 +483,7 @@ var LiquidGlass = (function () {
     var warming = null;
     function warm() {
       if (warming) return warming;
-      if (on || busy) return Promise.resolve();
+      if (on) return Promise.resolve();
       ensureBg();
       warming = prepare().then(function () { warming = null; }, function () { warming = null; });
       return warming;
@@ -482,7 +492,7 @@ var LiquidGlass = (function () {
     return {
       mount: mount, toggle: toggle, restore: restore, adopt: adopt, sync: sync, warm: warm,
       isOn: function () { return on; },
-      reapply: function () { if (!on) return; restore(); prepare().then(apply); },
+      reapply: function () { if (!on) return; restore(); apply([innerWidth / 2, innerHeight / 2]); },
       button: function () { return btn; }
     };
   }
@@ -496,7 +506,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "3.0.0";
+  var VERSION = "3.1.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
