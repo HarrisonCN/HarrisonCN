@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      2.3.0
+// @version      2.4.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -1823,6 +1823,9 @@ var LiquidGlass = (function () {
 (function () {
   "use strict";
   var OWNER = "harrisoncn";
+  /* On the hero card the button sits just right of the round download button drawn into the card,
+     as fractions of the card, so the two keep their places at any width. */
+  var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
   var onProfile = function () { return location.pathname.replace(/\/+$/, "").toLowerCase() === "/" + OWNER; };
 
   var PAGE = [
@@ -1899,6 +1902,7 @@ var LiquidGlass = (function () {
       if (pic) [].forEach.call(pic.querySelectorAll("source"), function (s) { list.push({ el: s, attr: "srcset" }); });
       return list;
     },
+    spot: function (first) { return /\/assets\/hero-(?:dark|light)\.svg/i.test(urlOfImg(first) || "") ? HERO : null; },
     host: function (first) { return first.closest("a") || first.closest("picture") || first; },
     firstIsLight: function () {
       var f = cards()[0];
