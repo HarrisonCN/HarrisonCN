@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      2.6.0
+// @version      2.7.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -1825,6 +1825,8 @@ var LiquidGlass = (function () {
       new ResizeObserver(inset).observe(first);
       first.addEventListener("load", function () { inset(); sync(); });
       btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
+      btn.addEventListener("pointerenter", warm);
+      btn.addEventListener("focus", warm);
       if (sweep && sweep.warmSweep) { try { sweep.warmSweep(btn, "center"); } catch (e) {} }
       sync();
     }
@@ -1839,8 +1841,19 @@ var LiquidGlass = (function () {
       });
     }
 
+    /* Do the slow part of the first press ahead of time: fetch and glass every card, decode the
+       pictures and build the hidden background, so a press only has to swap them in. */
+    var warming = null;
+    function warm() {
+      if (warming) return warming;
+      if (on || busy) return Promise.resolve();
+      ensureBg();
+      warming = prepare().then(function () { warming = null; }, function () { warming = null; });
+      return warming;
+    }
+
     return {
-      mount: mount, toggle: toggle, restore: restore, adopt: adopt, sync: sync,
+      mount: mount, toggle: toggle, restore: restore, adopt: adopt, sync: sync, warm: warm,
       isOn: function () { return on; },
       reapply: function () { if (!on) return; restore(); prepare().then(apply); },
       button: function () { return btn; }
@@ -1856,7 +1869,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "2.6.0";
+  var VERSION = "2.7.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
@@ -1961,6 +1974,9 @@ var LiquidGlass = (function () {
     if (!onProfile()) { var b = lg.button && lg.button(); if (b && b.closest(".lg-dock")) b.closest(".lg-dock").remove(); return; }
     t0 = Date.now(); place(); mark();
     setTimeout(place, 1500); setTimeout(place, 3500);
+    /* get the first press ready while the page is idle */
+    var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
+    idle(function () { if (onProfile()) lg.warm(); }, { timeout: 2500 });
   }
 
   /* The whole hero card links to the install page. With the script running, a click on the drawn
