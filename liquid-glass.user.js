@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      3.3.1
+// @version      3.4.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -28,11 +28,11 @@ var LiquidGlass = (function () {
   var SPRING = "cubic-bezier(.22,1.18,.36,1)";           // a touch of overshoot
 
   var CSS = [
-    ":root{--lg-base:#F8F9FB;--lg-ink:#0b0c0e;--lg-acc:#1f4fd8;--lg-ice:#8fd3ff;",
+    ":root{--lg-base:#F8F9FB;--lg-ink:#0b0c0e;--lg-acc:#1f4fd8;--lg-ice:#8fd3ff;--lg-pane:rgba(250,251,253,.58);--lg-pane2:rgba(250,251,253,.38);--lg-blur:30px;",
     "--lg-tint:rgba(255,255,255,.10);--lg-tint2:rgba(255,255,255,.02);--lg-hi:rgba(255,255,255,.95);--lg-lo:rgba(255,255,255,.40);--lg-side:rgba(255,255,255,.6);",
     "--lg-edge:rgba(10,12,16,.09);--lg-line:rgba(10,12,16,.045);--lg-line5:rgba(10,12,16,.10);--lg-halo:rgba(248,249,251,.9);",
     "--lg-shadow:0 18px 40px -22px rgba(10,12,16,.30),0 12px 30px -16px rgba(31,79,216,.14);--lg-glow:rgba(31,79,216,.075);--lg-rim1:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.2);--lg-rim3:rgba(255,255,255,.06);--lg-rim4:rgba(255,255,255,.6);--lg-f1:rgba(143,211,255,.55);--lg-f2:rgba(110,226,206,.42);--lg-f3:rgba(255,196,146,.38)}",
-    "html.lg-dark{--lg-base:#050608;--lg-ink:#f3f5f8;",
+    "html.lg-dark{--lg-base:#050608;--lg-ink:#f3f5f8;--lg-pane:rgba(14,16,21,.58);--lg-pane2:rgba(14,16,21,.40);",
     "--lg-tint:rgba(255,255,255,.045);--lg-tint2:rgba(255,255,255,.008);--lg-hi:rgba(255,255,255,.55);--lg-lo:rgba(255,255,255,.10);--lg-side:rgba(255,255,255,.22);",
     "--lg-edge:rgba(0,0,0,.65);--lg-line:rgba(255,255,255,.035);--lg-line5:rgba(255,255,255,.08);--lg-halo:rgba(5,6,8,.8);",
     "--lg-shadow:0 22px 50px -24px rgba(0,0,0,.9),0 12px 32px -16px rgba(80,150,255,.16);--lg-glow:rgba(143,211,255,.085);--lg-rim1:rgba(255,255,255,.5);--lg-rim2:rgba(255,255,255,.1);--lg-rim3:rgba(255,255,255,.03);--lg-rim4:rgba(255,255,255,.3);--lg-f1:rgba(60,130,255,.30);--lg-f2:rgba(40,190,170,.22);--lg-f3:rgba(255,150,90,.15)}",
@@ -623,7 +623,26 @@ var LiquidGlass = (function () {
     };
   }
 
-  return { create: create, CSS: CSS };
+  /* Panes that open over the page (a search panel, a side menu, a dropdown, a dialog): frosted glass
+     with a strong blur, so what they hold stays easy to read over whatever is behind. The rim is drawn
+     with inset shadows, because these panels often use their own ::before and ::after. */
+  function paneCSS(sel) {
+    var is = ":is(" + sel + ")";
+    return [
+      "html.lg-on " + is + "{background:linear-gradient(160deg,var(--lg-pane),var(--lg-pane2))!important;",
+      "-webkit-backdrop-filter:blur(var(--lg-blur)) saturate(180%)!important;backdrop-filter:blur(var(--lg-blur)) saturate(180%)!important;",
+      "border-color:transparent!important;color:var(--lg-ink);",
+      "box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),inset 1px 0 0 var(--lg-side),inset -1px 0 0 var(--lg-side),",
+      "inset 0 0 0 .5px var(--lg-edge),var(--lg-shadow)!important;animation:lg-pane .32s " + SPRING + " both}",
+      /* one blur per pane: anything glassy inside it goes clear */
+      "html.lg-on " + is + " " + is + ",html.lg-on " + is + " :is(.color-bg-default,.color-bg-overlay,.color-bg-subtle,.color-bg-inset){",
+      "background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;animation:none!important}",
+      "@keyframes lg-pane{from{opacity:0}to{opacity:1}}",
+      "@media (prefers-reduced-motion:reduce){html.lg-on " + is + "{animation:none!important}}"
+    ].join("\n");
+  }
+
+  return { create: create, CSS: CSS, paneCSS: paneCSS };
 })();
 
 /* The GitHub side: finds the README cards on github.com/HarrisonCN and glasses GitHub's own page. */
@@ -632,7 +651,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "3.3.1";
+  var VERSION = "3.4.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
@@ -645,7 +664,7 @@ var LiquidGlass = (function () {
     "--color-canvas-default:transparent!important;--color-canvas-subtle:var(--lg-tint2)!important;--color-canvas-inset:transparent!important;",
     "--borderColor-default:var(--lg-lo)!important;--borderColor-muted:var(--lg-lo)!important;--color-border-default:var(--lg-lo)!important;--color-border-muted:var(--lg-lo)!important;",
     "--button-default-bgColor-rest:var(--lg-tint)!important;--button-default-bgColor-hover:var(--lg-tint)!important;--button-default-borderColor-rest:var(--lg-lo)!important;",
-    "--header-bgColor:transparent!important;--overlay-bgColor:var(--lg-base)!important}",
+    "--header-bgColor:transparent!important;--overlay-bgColor:var(--lg-pane)!important}",
     /* small parts: glass by CSS alone */
     "html.lg-on .btn,html.lg-on .Counter,html.lg-on .Label,html.lg-on .AppHeader-button,html.lg-on .AppHeader-search-whenNarrow,html.lg-on .UnderlineNav-item.selected{",
     "background:linear-gradient(158deg,var(--lg-tint),var(--lg-tint2))!important;-webkit-backdrop-filter:blur(12px) saturate(180%);backdrop-filter:blur(12px) saturate(180%);",
@@ -733,7 +752,21 @@ var LiquidGlass = (function () {
     }
   });
 
-  var css = LiquidGlass.CSS + "\n" + PAGE;
+  /* What GitHub opens over the page: the search panel, the side menus, dropdowns, menus and dialogs.
+     They are added and removed as you go, so CSS alone handles them, also after GitHub changes page. */
+  var PANES = [
+    ".search-suggestions", "qbsearch-input .Overlay", ".Overlay:not(.Overlay-backdrop--center):not(.Overlay-backdrop--side)",
+    ".SelectMenu-modal", ".dropdown-menu", ".Popover-message", ".autocomplete-results",
+    "[class*='prc-Overlay-Overlay']", "[class*='Overlay__StyledOverlay']", "[class*='Overlay-module__Overlay']",
+    "[class*='prc-Dialog-Dialog']", "[class*='Dialog-module__Dialog']", "[role=dialog][data-position-regular]",
+    "dialog[open]:not(.lg-skip)"
+  ].join(",");
+  /* A pane that opens inside glass (the search panel lives in the header) would only blur the header,
+     because a blurred box keeps what its children blur to itself. While one is open there, the glass
+     around it stops blurring, so the pane blurs the page itself. */
+  var HOSTS = "html.lg-on .lg-glass:has(qbsearch-input:focus-within,dialog[open],modal-dialog[open],[class*='prc-Overlay-Overlay'],[class*='prc-Dialog-Dialog'],[role=dialog][data-position-regular],details[open]>.dropdown-menu,details[open]>details-menu)" +
+    "{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}";
+  var css = LiquidGlass.CSS + "\n" + PAGE + "\n" + LiquidGlass.paneCSS(PANES) + "\n" + HOSTS;
   if (typeof GM_addStyle === "function") GM_addStyle(css);
   else { var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }
 
