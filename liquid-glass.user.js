@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      2.2.0
-// @description  Makes the Liquid Glass tile at the top of the HarrisonCN profile play the full effect. Pressing it sends a wave of light across the screen and turns the cards and GitHub's own page into Liquid Glass over a flowing light grid. Only in this tab; press again or reload to go back.
+// @version      2.3.0
+// @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_addStyle
@@ -1823,7 +1823,6 @@ var LiquidGlass = (function () {
 (function () {
   "use strict";
   var OWNER = "harrisoncn";
-  var SPOT = { cover: true };
   var onProfile = function () { return location.pathname.replace(/\/+$/, "").toLowerCase() === "/" + OWNER; };
 
   var PAGE = [
@@ -1865,16 +1864,9 @@ var LiquidGlass = (function () {
     var md = document.querySelector("article.markdown-body");
     return md ? [].slice.call(md.querySelectorAll("img")).filter(function (i) {
       var u = urlOfImg(i);
-      return u && !/\/assets\/(?:glass\/|liquid-glass-)/i.test(u);
+      return !!u;
     }) : [];
   }
-  /* The "Liquid Glass" tile in the top row: with the script, pressing it plays the full effect. */
-  function tile() {
-    var md = document.querySelector("article.markdown-body");
-    if (!md) return null;
-    return [].slice.call(md.querySelectorAll("img")).filter(function (i) { return /liquid-glass-native-(?:dark|light)\.svg/i.test(urlOfImg(i) || ""); })[0] || null;
-  }
-
   function isDark() {
     var mode = document.documentElement.getAttribute("data-color-mode");
     if (mode === "dark") return true;
@@ -1898,7 +1890,6 @@ var LiquidGlass = (function () {
   var lg = LiquidGlass.create({
     get: get,
     cards: cards,
-    mountOn: function () { return tile() || cards()[0]; },
     chrome: chrome,
     isDark: isDark,
     urlOf: rawUrl,
@@ -1908,12 +1899,9 @@ var LiquidGlass = (function () {
       if (pic) [].forEach.call(pic.querySelectorAll("source"), function (s) { list.push({ el: s, attr: "srcset" }); });
       return list;
     },
-    // where the top card draws its button, as fractions of the card (see banner.py)
-    spot: function (first) { return first === tile() ? SPOT : null; },
-    inline: function (first) { return first === tile(); },
     host: function (first) { return first.closest("a") || first.closest("picture") || first; },
     firstIsLight: function () {
-      var f = tile() || cards()[0];
+      var f = cards()[0];
       return f && !/-dark\.svg/i.test(urlOfImg(f) || "");
     }
   });
