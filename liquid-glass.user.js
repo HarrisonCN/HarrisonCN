@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      3.4.0
+// @version      3.5.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -65,6 +65,22 @@ var LiquidGlass = (function () {
     ".lg-toggle.lg-cover{inset:0;width:auto;height:auto;padding:0;opacity:0;border-radius:var(--lg-cr,24px);background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}",
     ".lg-toggle.lg-cover:focus-visible{opacity:1;background:none;outline:3px solid #1f4fd8;outline-offset:-3px}",
     ".lg-toggle.lg-fit svg{width:calc(var(--lg-fs) * 1.15);height:calc(var(--lg-fs) * 1.15)}",
+    /* the live round download button, over where the card draws one */
+    ".lg-dl{position:absolute;z-index:3;display:grid;place-items:center;border-radius:50%;color:#fff;cursor:pointer;",
+    "background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);",
+    "box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(255,255,255,.18),0 0 0 .5px rgba(0,0,0,.4),0 10px 26px -10px rgba(0,0,0,.6)}",
+    ".lg-dl.lg-on-light{color:#0b0c0e;background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.35));",
+    "box-shadow:inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.6),0 0 0 .5px rgba(10,12,16,.14),0 10px 26px -12px rgba(10,12,16,.3)}",
+    ".lg-dl svg{width:42%;height:42%}",
+    ".lg-dl:focus-visible{outline:2px solid #1f4fd8;outline-offset:3px}",
+    "html.lg-on .lg-dl svg{color:var(--lg-acc)}html.lg-on.lg-dark .lg-dl svg{color:var(--lg-ice)}",
+    /* a spring drives these by script, so CSS keeps its hands off their transform */
+    ".lg-spring,.lg-spring:hover,.lg-spring:active{transition:none!important}",
+    ".lg-spring:hover:not([style*=transform]),.lg-spring:active:not([style*=transform]){transform:none}",
+    /* a new label comes in letter by letter, each out of a soft blur */
+    ".lg-ch{display:inline-block;white-space:pre;animation:lg-ch .42s " + SPRING + " both}",
+    "@keyframes lg-ch{from{opacity:0;filter:blur(5px);transform:translateY(.28em)}to{opacity:1;filter:none;transform:none}}",
+    "@media (prefers-reduced-motion:reduce){.lg-ch{animation:lg-fade .15s both}}",
 
     /* the stage: plain white or black, a grid whose every 5th line is stronger and which fades at the edges,
        and one focus of light that lights the grid around it */
@@ -101,7 +117,7 @@ var LiquidGlass = (function () {
     "html.lg-on .lg-glass{border-radius:var(--lg-r,22px)!important;border-color:transparent!important;",
     "background:radial-gradient(220px circle at var(--mx,30%) var(--my,0%),color-mix(in srgb,var(--lg-ice) 14%,transparent),transparent 70%),",
     "linear-gradient(160deg,var(--lg-tint),var(--lg-tint2) 55%,var(--lg-tint))!important;",
-    "-webkit-backdrop-filter:saturate(115%);backdrop-filter:saturate(115%);",
+    "-webkit-backdrop-filter:blur(3px) saturate(115%);backdrop-filter:blur(3px) saturate(115%);",
     "box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),inset 1px 0 0 var(--lg-side),inset -1px 0 0 var(--lg-side),",
     "inset 0 0 0 .5px var(--lg-edge),var(--lg-shadow)!important}",
     "html.lg-on img.lg-glass{transform:translateZ(0)}",
@@ -112,6 +128,76 @@ var LiquidGlass = (function () {
     "mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}"
   ].join("\n");
 
+
+  /* ---------------------------------------------------------------- springs
+     Motion follows a damped spring, as in the reference glass kit: hover swells with a little
+     bounce (damping ratio 0.42), panes open on a calmer one. springEase turns a spring into a CSS
+     linear() curve, so CSS transitions and Web Animations can use it too. */
+  function springEase(zeta, omega) {
+    var wd = omega * Math.sqrt(1 - zeta * zeta), T = -Math.log(0.002) / (zeta * omega), n = 44, pts = [];
+    for (var i = 0; i <= n; i++) {
+      var t = T * i / n, x = 1 - Math.exp(-zeta * omega * t) * (Math.cos(wd * t) + zeta / Math.sqrt(1 - zeta * zeta) * Math.sin(wd * t));
+      pts.push(i === n ? "1" : (+x.toFixed(4)).toString());
+    }
+    var ok = typeof CSS !== "undefined" && CSS.supports && CSS.supports("transition-timing-function", "linear(0, 1)");
+    return { css: ok ? "linear(" + pts.join(",") + ")" : SPRING, ms: Math.round(T * 1000) };
+  }
+  var HOVER = springEase(0.42, 17), OPEN = springEase(0.78, 13);
+
+  /* A control that swells on hover, gives on press, and when held and dragged follows the pointer
+     a little, stretched along the pull, then swings back on release. Runs only while it moves. */
+  function springy(el) {
+    if (el.dataset.lgSpring || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.dataset.lgSpring = "1"; el.classList.add("lg-spring");
+    var K = 300, C = 2 * 0.42 * Math.sqrt(K), S = { sx: [1, 0, 1], sy: [1, 0, 1], tx: [0, 0, 0], ty: [0, 0, 0] };
+    var id = 0, last = 0, hover = false, down = null, dragged = false;
+    function go(sx, sy, tx, ty) { S.sx[2] = sx; S.sy[2] = sy; S.tx[2] = tx; S.ty[2] = ty; if (!id) { last = 0; id = requestAnimationFrame(step); } }
+    function step(now) {
+      var dt = last ? Math.min(0.032, (now - last) / 1000) : 0.016, moving = false; last = now;
+      for (var k in S) {
+        var v = S[k];
+        v[1] += (-K * (v[0] - v[2]) - C * v[1]) * dt; v[0] += v[1] * dt;
+        if (Math.abs(v[0] - v[2]) > 1e-4 || Math.abs(v[1]) > 1e-3) moving = true; else { v[0] = v[2]; v[1] = 0; }
+      }
+      var rest = S.sx[0] === 1 && S.sy[0] === 1 && !S.tx[0] && !S.ty[0];
+      if (rest) el.style.removeProperty("transform");
+      else el.style.transform = "translate3d(" + S.tx[0].toFixed(2) + "px," + S.ty[0].toFixed(2) + "px,0) scale(" + S.sx[0].toFixed(4) + "," + S.sy[0].toFixed(4) + ")";
+      id = moving ? requestAnimationFrame(step) : 0;
+    }
+    function idle() { var s = hover ? 1.06 : 1; go(s, s, 0, 0); }
+    el.addEventListener("pointerenter", function (e) { if (e.pointerType !== "touch") { hover = true; if (!down) idle(); } });
+    el.addEventListener("pointerleave", function () { hover = false; if (!down) idle(); });
+    el.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      down = [e.clientX, e.clientY]; dragged = false;
+      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      go(0.96, 0.96, 0, 0);
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!down) return;
+      var dx = e.clientX - down[0], dy = e.clientY - down[1];
+      if (Math.hypot(dx, dy) > 8) dragged = true;
+      var tx = 14 * Math.tanh(dx / 50), ty = 14 * Math.tanh(dy / 50), ax = Math.abs(tx) / 14, ay = Math.abs(ty) / 14;
+      go(1 + 0.09 * ax - 0.03 * ay, 1 + 0.09 * ay - 0.03 * ax, tx, ty);
+    });
+    function up() { if (!down) return; down = null; idle(); }
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    /* a pull is not a press */
+    el.addEventListener("click", function (e) { if (dragged) { dragged = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  }
+
+  /* Take one element, with everything inside it, out of an SVG's text (balanced on <g>). */
+  function cut(svg, id) {
+    var i = svg.indexOf('<g id="' + id + '"');
+    if (i < 0) return svg;
+    var re = /<g[\s>]|<\/g>/g, depth = 0, m;
+    re.lastIndex = i;
+    while ((m = re.exec(svg))) {
+      depth += m[0].charAt(1) === "/" ? -1 : 1;
+      if (!depth) return svg.slice(0, i) + svg.slice(re.lastIndex);
+    }
+    return svg;
+  }
 
   /* Build elements by hand: GitHub enforces Trusted Types, which blocks innerHTML. */
   var SVGNS = "http://www.w3.org/2000/svg";
@@ -246,7 +332,7 @@ var LiquidGlass = (function () {
     if (w < 24 || h < 18) return;
     if (w * h > 1600000 || slow > 1) return;
     var id = filterFor(w, h, r);
-    el.style.setProperty("backdrop-filter", "url(#" + id + ") saturate(115%)");
+    el.style.setProperty("backdrop-filter", "url(#" + id + ") blur(3px) saturate(115%)");
   }
 
   /* ---------------------------------------------------------------- the light */
@@ -297,15 +383,37 @@ var LiquidGlass = (function () {
   /* ---------------------------------------------------------------- the switch */
   function create(cfg) {
     var root = document.documentElement;
-    var on = false, saved = [], ro = null, btn = null, bg = null, light = null, glassed = [];
+    var on = false, saved = [], ro = null, btn = null, bg = null, light = null, glassed = [], dl = null, first0 = null;
     var cache = new Map(), done = new Map(), gen = 0, settle = 0;
 
     function load(url) {
-      if (!cache.has(url)) cache.set(url, cfg.get(url).then(function (t) { return glassify(t, /-dark\.svg/i.test(url)); }).then(function (g) {
+      if (!cache.has(url)) cache.set(url, raw(url).then(function (t) { return glassify(clean(t), /-dark\.svg/i.test(url)); }).then(function (g) {
         var im = new Image(); im.src = g.uri;
         return (im.decode ? im.decode() : Promise.resolve()).then(function () { return g; }, function () { return g; });
       }).then(function (g) { done.set(url, g); return g; }));
       return cache.get(url);
+    }
+
+    /* Each card's text, fetched once and shared by the glass edition and the clean one. */
+    var raws = new Map();
+    function raw(url) { if (!raws.has(url)) raws.set(url, cfg.get(url)); return raws.get(url); }
+    /* The card that carries the live buttons draws them too, for when the script is not running.
+       With the script running, those drawn ones go, so the live ones can move freely. */
+    function clean(t) { (cfg.drawn || []).forEach(function (id) { t = cut(t, id); }); return t; }
+    function freshen(first) {
+      if (!first || !(cfg.drawn && cfg.drawn.length)) return;
+      cfg.items(first).forEach(function (it) {
+        var v = it.el.getAttribute(it.attr) || "";
+        if (/^data:/.test(v)) return;
+        var url = cfg.urlOf(v);
+        if (!url) return;
+        it.el.setAttribute("data-lg-url", v);
+        raw(url).then(function (t) {
+          if (it.el.getAttribute(it.attr) !== v) return;
+          var c = clean(t);
+          if (c !== t) it.el.setAttribute(it.attr, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(c));
+        }, function () {});
+      });
     }
 
     function ensureBg() {
@@ -373,7 +481,8 @@ var LiquidGlass = (function () {
       var out = [];
       cfg.cards().forEach(function (img) {
         cfg.items(img).forEach(function (it) {
-          var url = cfg.urlOf(it.el.getAttribute(it.attr));
+          var v = it.el.getAttribute(it.attr) || "";
+          var url = cfg.urlOf(/^data:/.test(v) ? it.el.getAttribute("data-lg-url") : v);
           if (url) out.push({ el: it.el, attr: it.attr, url: url, img: img });
         });
       });
@@ -456,9 +565,23 @@ var LiquidGlass = (function () {
     function sync() {
       if (!btn) return;
       btn.setAttribute("aria-pressed", String(on));
-      btn.querySelector("span").textContent = on ? "Original" : "Liquid Glass";
+      label(btn.querySelector("span"), on ? "Original" : "Liquid Glass");
       btn.title = on ? "Back to the original look" : "Turn this page into Liquid Glass (only in this tab)";
       btn.classList.toggle("lg-on-light", on ? !cfg.isDark() : !!cfg.firstIsLight());
+      if (dl) dl.classList.toggle("lg-on-light", btn.classList.contains("lg-on-light"));
+      if (!on) freshen(first0);
+    }
+    function label(span, text) {
+      if (span.textContent === text) return;
+      var first = !span.textContent;
+      while (span.firstChild) span.removeChild(span.firstChild);
+      if (first) { span.textContent = text; return; }
+      span.setAttribute("aria-label", text);
+      text.split("").forEach(function (c, i) {
+        var ch = el("span", { class: "lg-ch", "aria-hidden": "true" }, [c]);
+        ch.style.animationDelay = (i * 22) + "ms";
+        span.appendChild(ch);
+      });
     }
 
     /* If frames run long, ease off in steps: first the flowing light holds still, then the glass
@@ -539,6 +662,32 @@ var LiquidGlass = (function () {
       return [r.left - a.left + (img.clientLeft || 0), r.top - a.top + (img.clientTop || 0)];
     }
 
+    /* A pane grows out of the control that opened it: its glass starts as that control's outline and
+       springs out to the pane's own shape, while what it holds stays in place under it. */
+    var press = null;
+    document.addEventListener("pointerdown", function (e) { press = { el: e.target, t: performance.now() }; }, true);
+    document.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " " || e.key === "/") press = { el: document.activeElement, t: performance.now() }; }, true);
+    document.addEventListener("animationstart", function (e) {
+      if (e.animationName !== "lg-pane" || !on || !e.target.animate) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var pane = e.target, p = pane.getBoundingClientRect();
+      if (!p.width || !p.height) return;
+      var t = press && performance.now() - press.t < 800 && press.el && press.el.closest ? press.el.closest("button,a,summary,[role=button],input,label") : null;
+      if (t && pane.contains(t) && !/INPUT/.test(t.tagName)) t = null;
+      var r = t ? t.getBoundingClientRect() : { left: p.left + p.width * 0.35, right: p.right - p.width * 0.35, top: p.top, bottom: p.top + 40, height: 40 };
+      var x0 = Math.max(p.left, Math.min(r.left, p.right - 24)), x1 = Math.min(p.right, Math.max(r.right, x0 + 24));
+      var h = Math.min(Math.max(r.height || 32, 24), p.height), y0, y1;
+      if (r.bottom <= p.top) { y0 = p.top; y1 = p.top + h; }
+      else if (r.top >= p.bottom) { y0 = p.bottom - h; y1 = p.bottom; }
+      else { y0 = Math.max(p.top, r.top); y1 = Math.min(p.bottom, Math.max(r.bottom, y0 + 24)); }
+      var pr = parseFloat(getComputedStyle(pane).borderTopLeftRadius) || 12, tr = Math.min((y1 - y0) / 2, 999);
+      var from = "inset(" + [y0 - p.top, p.right - x1, p.bottom - y1, x0 - p.left].map(function (v) { return Math.max(0, v).toFixed(1) + "px"; }).join(" ") + " round " + tr.toFixed(1) + "px)";
+      try {
+        pane.animate([{ clipPath: from, opacity: 0.7 }, { clipPath: "inset(0px 0px 0px 0px round " + pr + "px)", opacity: 1 }],
+          { duration: OPEN.ms, easing: OPEN.css });
+      } catch (x) {}
+    }, true);
+
     function mount() {
       var first = cfg.mountOn ? cfg.mountOn() : cfg.cards()[0];
       if (btn && btn.isConnected) return;
@@ -568,8 +717,20 @@ var LiquidGlass = (function () {
       btn.type = "button"; btn.className = "lg-toggle";
       btn.appendChild(icon()); btn.appendChild(el("span", null, ["Liquid Glass"]));
       anchor.appendChild(btn);
+      first0 = first;
       var spot = typeof cfg.spot === "function" ? cfg.spot(first) : cfg.spot;
       if (spot) btn.classList.add(spot.cover ? "lg-cover" : "lg-fit");
+      dl = null;
+      if (spot && spot.dl && cfg.install) {
+        dl = el("a", { class: "lg-dl", href: cfg.install, title: "Install or update Liquid Glass", "aria-label": "Install or update Liquid Glass" }, [
+          el("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, [
+            el("path", { d: "M8 2.2v8.2M4.6 7.2 8 10.6l3.4-3.4M3 13.4h10", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" }, null, SVGNS)
+          ], SVGNS)
+        ]);
+        anchor.appendChild(dl);
+        springy(dl);
+      }
+      if (spot && !spot.cover) springy(btn);
       var inset = function () {
         var cw = first.clientWidth;
         anchor.style.setProperty("--lg-inset", Math.max(10, cw * 0.022).toFixed(0) + "px");
@@ -581,6 +742,11 @@ var LiquidGlass = (function () {
         st.setProperty("--lg-w", (spot.w * cw).toFixed(1) + "px");
         st.setProperty("--lg-h", (spot.h * ch).toFixed(1) + "px");
         st.setProperty("--lg-fs", Math.max(11, spot.fs * cw).toFixed(1) + "px");
+        if (dl) {
+          var d = spot.dl, rr = d.r * cw;
+          dl.style.left = (at[0] + d.cx * cw - rr).toFixed(1) + "px"; dl.style.top = (at[1] + d.cy * ch - rr).toFixed(1) + "px";
+          dl.style.width = dl.style.height = (2 * rr).toFixed(1) + "px";
+        }
       };
       inset();
       new ResizeObserver(inset).observe(first);
@@ -642,7 +808,15 @@ var LiquidGlass = (function () {
     ].join("\n");
   }
 
-  return { create: create, CSS: CSS, paneCSS: paneCSS };
+  /* GitHub's own buttons get the same hover spring, by CSS alone. */
+  function pressCSS(sel) {
+    var is = ":is(" + sel + ")";
+    return "html.lg-on " + is + "{transition:transform " + HOVER.ms + "ms " + HOVER.css + "}\n" +
+      "html.lg-on " + is + ":hover{transform:scale(1.045)}\nhtml.lg-on " + is + ":active{transform:scale(.97);transition-duration:120ms}\n" +
+      "@media (prefers-reduced-motion:reduce){html.lg-on " + is + "{transition:none}html.lg-on " + is + ":hover{transform:none}}";
+  }
+
+  return { create: create, CSS: CSS, paneCSS: paneCSS, pressCSS: pressCSS, spring: HOVER };
 })();
 
 /* The GitHub side: finds the README cards on github.com/HarrisonCN and glasses GitHub's own page. */
@@ -651,10 +825,10 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "3.4.0";
+  var VERSION = "3.5.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
-  var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
+  var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625, dl: DL };
   var onProfile = function () { return location.pathname.replace(/\/+$/, "").toLowerCase() === "/" + OWNER; };
 
   var PAGE = [
@@ -701,7 +875,7 @@ var LiquidGlass = (function () {
     var m = /\/assets\/([\w-]+\.svg)(?:[?#].*)?$/i.exec(u || "");
     return m ? "https://raw.githubusercontent.com/HarrisonCN/HarrisonCN/main/assets/" + m[1] : null;
   }
-  function urlOfImg(i) { return rawUrl(i.getAttribute("data-canonical-src")) || rawUrl(i.getAttribute("src")) || rawUrl(i.currentSrc); }
+  function urlOfImg(i) { return rawUrl(i.getAttribute("data-lg-url")) || rawUrl(i.getAttribute("data-canonical-src")) || rawUrl(i.getAttribute("src")) || rawUrl(i.currentSrc); }
 
   /* The cards to glass: everything but the top row and the glass edition, which are glass already. */
   function cards() {
@@ -737,6 +911,9 @@ var LiquidGlass = (function () {
     chrome: chrome,
     isDark: isDark,
     urlOf: rawUrl,
+    /* the hero draws its two buttons for visitors without the script; with it, live ones take over */
+    drawn: ["lg-install", "lg-toggle-drawn"],
+    install: "https://raw.githubusercontent.com/HarrisonCN/HarrisonCN/main/liquid-glass.user.js",
     items: function (img) {
       var pic = img.closest("picture");
       var list = [{ el: img, attr: "src" }];
@@ -766,7 +943,9 @@ var LiquidGlass = (function () {
      around it stops blurring, so the pane blurs the page itself. */
   var HOSTS = "html.lg-on .lg-glass:has(qbsearch-input:focus-within,dialog[open],modal-dialog[open],[class*='prc-Overlay-Overlay'],[class*='prc-Dialog-Dialog'],[role=dialog][data-position-regular],details[open]>.dropdown-menu,details[open]>details-menu)" +
     "{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}";
-  var css = LiquidGlass.CSS + "\n" + PAGE + "\n" + LiquidGlass.paneCSS(PANES) + "\n" + HOSTS;
+  /* GitHub's own buttons swell and give on the same spring as the glass buttons */
+  var PRESS = ".btn,.AppHeader-button,.Button,[class*='prc-Button-ButtonBase'],.UnderlineNav-item,.BtnGroup-item";
+  var css = LiquidGlass.CSS + "\n" + PAGE + "\n" + LiquidGlass.paneCSS(PANES) + "\n" + HOSTS + "\n" + LiquidGlass.pressCSS(PRESS);
   if (typeof GM_addStyle === "function") GM_addStyle(css);
   else { var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }
 
