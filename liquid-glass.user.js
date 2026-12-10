@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      2.5.0
+// @version      2.6.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -1856,6 +1856,9 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
+  var VERSION = "2.6.0";
+  /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
+  var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
   var onProfile = function () { return location.pathname.replace(/\/+$/, "").toLowerCase() === "/" + OWNER; };
 
@@ -1956,9 +1959,45 @@ var LiquidGlass = (function () {
   function kick() {
     if (lg.isOn() && !onProfile()) lg.restore();
     if (!onProfile()) { var b = lg.button && lg.button(); if (b && b.closest(".lg-dock")) b.closest(".lg-dock").remove(); return; }
-    t0 = Date.now(); place();
+    t0 = Date.now(); place(); mark();
     setTimeout(place, 1500); setTimeout(place, 3500);
   }
+
+  /* The whole hero card links to the install page. With the script running, a click on the drawn
+     Liquid Glass pill toggles instead of opening it, even if the button could not be placed;
+     the round download button still opens the install page, so updates stay one click away. */
+  function heroIn(a) {
+    /* only the hero links to the script; while the glass is on its picture is a data: URL, so take the link's picture */
+    return a.querySelector("img");
+  }
+  function installLink(t) {
+    var a = t && t.closest ? t.closest("a[href]") : null;
+    return a && /\/liquid-glass\.user\.js(?:[?#].*)?$/i.test(a.getAttribute("href") || "") ? a : null;
+  }
+  window.addEventListener("click", function (e) {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !onProfile()) return;
+    var a = installLink(e.target), img = a && heroIn(a);
+    if (!img) return;
+    var r = img.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var x = e.clientX - r.left, y = e.clientY - r.top, pad = 0.006 * r.width;
+    if (Math.hypot(x - DL.cx * r.width, y - DL.cy * r.height) <= DL.r * r.width + pad) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var inPill = x >= HERO.x * r.width - pad && x <= (HERO.x + HERO.w) * r.width + pad &&
+                 y >= HERO.y * r.height - pad && y <= (HERO.y + HERO.h) * r.height + pad;
+    if (!inPill) return;
+    place();
+    lg.toggle();
+  }, true);
+  function mark() {
+    var a = document.querySelector('article.markdown-body a[href$="liquid-glass.user.js"]');
+    if (a && !a.hasAttribute("data-lg-running")) {
+      a.setAttribute("data-lg-running", VERSION);
+      a.title = "Liquid Glass " + VERSION + " is running. The round button reinstalls or updates it.";
+    }
+  }
+  document.documentElement.setAttribute("data-liquid-glass", VERSION);
+  console.info("[Liquid Glass] " + VERSION + " is running");
   document.addEventListener("turbo:load", kick);
   document.addEventListener("turbo:before-render", function () { if (lg.isOn()) lg.restore(); });
   var pending = 0;
@@ -1968,6 +2007,7 @@ var LiquidGlass = (function () {
       pending = 0;
       if (!onProfile()) return;
       if (!document.querySelector(".lg-toggle")) place();
+      mark();
       if (lg.isOn()) lg.adopt(chrome());
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
