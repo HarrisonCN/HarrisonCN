@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      3.3.0
+// @version      3.3.1
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -93,6 +93,8 @@ var LiquidGlass = (function () {
     /* the turn: each piece of glass rises in, in a wave that starts at the button */
     "html.lg-on .lg-glass.lg-rise{animation:lg-rise .6s " + SPRING + " var(--lg-d,0ms) both}",
     ".lg-wave{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147482500;pointer-events:none}",
+    "html.lg-on .lg-anchor .lg-glass.lg-rise{animation-name:lg-rise-o}",
+    "@keyframes lg-rise-o{from{opacity:.25}to{opacity:1}}",
     "@keyframes lg-rise{from{opacity:.25;transform:translate3d(0,8px,0) scale(.985)}to{opacity:1;transform:none}}",
 
     /* the material: clear glass with a bright rim, a neutral shadow and a faint cold one */
@@ -525,6 +527,18 @@ var LiquidGlass = (function () {
       try { wave(from, veil); } catch (e) {}
     }
 
+    /* Where the picture's content box sits inside the anchor, by layout alone. A rect would also count
+       any transform on the picture (the rise-in moves and scales it for a moment), and the button
+       would then stay put off the drawn pill. */
+    var reinset = null;
+    function layoutOffset(img, anchor) {
+      var x = img.clientLeft || 0, y = img.clientTop || 0, n = img;
+      while (n && n !== anchor) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+      if (n === anchor) return [x, y];
+      var a = anchor.getBoundingClientRect(), r = img.getBoundingClientRect();
+      return [r.left - a.left + (img.clientLeft || 0), r.top - a.top + (img.clientTop || 0)];
+    }
+
     function mount() {
       var first = cfg.mountOn ? cfg.mountOn() : cfg.cards()[0];
       if (btn && btn.isConnected) return;
@@ -560,10 +574,10 @@ var LiquidGlass = (function () {
         var cw = first.clientWidth;
         anchor.style.setProperty("--lg-inset", Math.max(10, cw * 0.022).toFixed(0) + "px");
         if (!spot || !cw || spot.cover) return;
-        var a = anchor.getBoundingClientRect(), r = first.getBoundingClientRect(), ch = first.clientHeight || cw * spot.ratio;
+        var ch = first.clientHeight || cw * spot.ratio, at = layoutOffset(first, anchor);
         var st = anchor.style;
-        st.setProperty("--lg-x", (r.left - a.left + spot.x * cw).toFixed(1) + "px");
-        st.setProperty("--lg-y", (r.top - a.top + spot.y * ch).toFixed(1) + "px");
+        st.setProperty("--lg-x", (at[0] + spot.x * cw).toFixed(1) + "px");
+        st.setProperty("--lg-y", (at[1] + spot.y * ch).toFixed(1) + "px");
         st.setProperty("--lg-w", (spot.w * cw).toFixed(1) + "px");
         st.setProperty("--lg-h", (spot.h * ch).toFixed(1) + "px");
         st.setProperty("--lg-fs", Math.max(11, spot.fs * cw).toFixed(1) + "px");
@@ -571,6 +585,9 @@ var LiquidGlass = (function () {
       inset();
       new ResizeObserver(inset).observe(first);
       first.addEventListener("load", function () { inset(); sync(); });
+      first.addEventListener("animationend", inset);
+      if (!reinset) addEventListener("resize", function () { reinset && reinset(); });
+      reinset = inset;
       btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
       btn.addEventListener("pointerenter", warm);
       btn.addEventListener("focus", warm);
@@ -615,7 +632,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "3.3.0";
+  var VERSION = "3.3.1";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
