@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      2.4.0
+// @version      2.5.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -1439,6 +1439,8 @@ var LiquidGlass = (function () {
 
     /* the button */
     ".lg-anchor{position:relative;display:block}",
+    ".lg-anchor.lg-dock{position:fixed;right:24px;bottom:24px;z-index:2147483000}",
+    ".lg-dock .lg-toggle{position:static}",
     ".lg-toggle{position:absolute;z-index:3;top:var(--lg-inset,18px);right:var(--lg-inset,18px);display:inline-flex;align-items:center;gap:8px;",
     "height:38px;padding:0 16px 0 13px;border-radius:999px;cursor:pointer;font:600 13px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;",
     "letter-spacing:.01em;color:#fff;background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.06));",
@@ -1501,7 +1503,21 @@ var LiquidGlass = (function () {
     "html.lg-on img.lg-glass{transform:translateZ(0)}"
   ].join("\n");
 
-  var ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.2C8 1.2 3 6.6 3 10a5 5 0 0 0 10 0C13 6.6 8 1.2 8 1.2Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M5.6 10.2a2.5 2.5 0 0 0 2.2 2.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>';
+
+  /* Build elements by hand: GitHub enforces Trusted Types, which blocks innerHTML. */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, kids, ns) {
+    var e = ns ? document.createElementNS(ns, tag) : document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (k === "class" && !ns) e.className = attrs[k]; else e.setAttribute(k, attrs[k]); });
+    (kids || []).forEach(function (c) { e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+  function icon() {
+    return el("svg", { viewBox: "0 0 16 16", "aria-hidden": "true" }, [
+      el("path", { d: "M8 1.2C8 1.2 3 6.6 3 10a5 5 0 0 0 10 0C13 6.6 8 1.2 8 1.2Z", fill: "currentColor", "fill-opacity": ".22", stroke: "currentColor", "stroke-width": "1.3", "stroke-linejoin": "round" }, null, SVGNS),
+      el("path", { d: "M5.6 10.2a2.5 2.5 0 0 0 2.2 2.4", fill: "none", stroke: "currentColor", "stroke-width": "1.3", "stroke-linecap": "round" }, null, SVGNS)
+    ], SVGNS);
+  }
 
   /* Card SVGs lose their solid fill so the glass shows through. */
   function glassify(svg) {
@@ -1574,15 +1590,17 @@ var LiquidGlass = (function () {
     f.setAttribute("x", "0"); f.setAttribute("y", "0"); f.setAttribute("width", w); f.setAttribute("height", h);
     f.setAttribute("filterUnits", "userSpaceOnUse");
     f.setAttribute("color-interpolation-filters", "sRGB");
-    f.innerHTML =
-      '<feImage href="' + dispMap(w, h, r, bezel) + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="map"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + s.toFixed(1) + '" xChannelSelector="R" yChannelSelector="G" result="dr"/>' +
-      '<feColorMatrix in="dr" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="r"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + (s * 0.86).toFixed(1) + '" xChannelSelector="R" yChannelSelector="G" result="dg"/>' +
-      '<feColorMatrix in="dg" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="g"/>' +
-      '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + (s * 0.72).toFixed(1) + '" xChannelSelector="R" yChannelSelector="G" result="db"/>' +
-      '<feColorMatrix in="db" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="b"/>' +
-      '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>';
+    var M = function (t, at) { f.appendChild(el(t, at, null, SVGNS)); };
+    var RED = "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0", GREEN = "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0", BLUE = "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0";
+    M("feImage", { href: dispMap(w, h, r, bezel), x: "0", y: "0", width: w, height: h, preserveAspectRatio: "none", result: "map" });
+    M("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: s.toFixed(1), xChannelSelector: "R", yChannelSelector: "G", result: "dr" });
+    M("feColorMatrix", { in: "dr", type: "matrix", values: RED, result: "r" });
+    M("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: (s * 0.86).toFixed(1), xChannelSelector: "R", yChannelSelector: "G", result: "dg" });
+    M("feColorMatrix", { in: "dg", type: "matrix", values: GREEN, result: "g" });
+    M("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: (s * 0.72).toFixed(1), xChannelSelector: "R", yChannelSelector: "G", result: "db" });
+    M("feColorMatrix", { in: "db", type: "matrix", values: BLUE, result: "b" });
+    M("feBlend", { in: "r", in2: "g", mode: "screen", result: "rg" });
+    M("feBlend", { in: "rg", in2: "b", mode: "screen" });
     root.appendChild(f);
     filters.set(key, id);
     return id;
@@ -1646,8 +1664,10 @@ var LiquidGlass = (function () {
       if (bg && bg.isConnected) return bg;
       bg = document.createElement("div");
       bg.className = "lg-bg"; bg.setAttribute("aria-hidden", "true");
-      bg.innerHTML = '<div class="lg-aura"><i></i><i></i><i></i><i></i></div><div class="lg-grid"></div>' +
-        '<div class="lg-bloom"><div class="lg-lines"></div></div><div class="lg-flow"><div class="lg-lines"></div></div>';
+      bg.appendChild(el("div", { class: "lg-aura" }, [el("i"), el("i"), el("i"), el("i")]));
+      bg.appendChild(el("div", { class: "lg-grid" }));
+      bg.appendChild(el("div", { class: "lg-bloom" }, [el("div", { class: "lg-lines" })]));
+      bg.appendChild(el("div", { class: "lg-flow" }, [el("div", { class: "lg-lines" })]));
       document.body.prepend(bg);
       light = Light(bg);
       return bg;
@@ -1760,7 +1780,18 @@ var LiquidGlass = (function () {
 
     function mount() {
       var first = cfg.mountOn ? cfg.mountOn() : cfg.cards()[0];
-      if (!first || btn && btn.isConnected) return;
+      if (btn && btn.isConnected) return;
+      if (!first) {
+        /* no card to sit on: dock the button in the corner of the window, so it is always there */
+        if (!(cfg.fallback && cfg.fallback())) return;
+        var dock = el("span", { class: "lg-anchor lg-dock" });
+        btn = el("button", { type: "button", class: "lg-toggle" }, [icon(), el("span", null, ["Liquid Glass"])]);
+        dock.appendChild(btn);
+        document.body.appendChild(dock);
+        btn.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); toggle(); });
+        sync();
+        return;
+      }
       var host = cfg.host ? cfg.host(first) : first;
       var anchor = document.createElement("span");
       anchor.className = "lg-anchor";
@@ -1774,7 +1805,7 @@ var LiquidGlass = (function () {
       }
       btn = document.createElement("button");
       btn.type = "button"; btn.className = "lg-toggle";
-      btn.innerHTML = ICON + "<span>Liquid Glass</span>";
+      btn.appendChild(icon()); btn.appendChild(el("span", null, ["Liquid Glass"]));
       anchor.appendChild(btn);
       var spot = typeof cfg.spot === "function" ? cfg.spot(first) : cfg.spot;
       if (spot) btn.classList.add(spot.cover ? "lg-cover" : "lg-fit");
@@ -1903,6 +1934,7 @@ var LiquidGlass = (function () {
       return list;
     },
     spot: function (first) { return /\/assets\/hero-(?:dark|light)\.svg/i.test(urlOfImg(first) || "") ? HERO : null; },
+    fallback: function () { return onProfile() && Date.now() - t0 > 3000; },
     host: function (first) { return first.closest("a") || first.closest("picture") || first; },
     firstIsLight: function () {
       var f = cards()[0];
@@ -1915,9 +1947,17 @@ var LiquidGlass = (function () {
   else { var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }
 
   /* GitHub swaps pages without a full reload: put the button back on the profile, restore elsewhere. */
+  /* Never let a failed placement take the page down or loop: try a few times, then dock in the corner. */
+  var fails = 0, t0 = Date.now();
+  function place() {
+    if (fails > 4) return;
+    try { lg.mount(); } catch (e) { fails++; console.warn("[Liquid Glass] could not place the button", e); }
+  }
   function kick() {
     if (lg.isOn() && !onProfile()) lg.restore();
-    if (onProfile()) lg.mount();
+    if (!onProfile()) { var b = lg.button && lg.button(); if (b && b.closest(".lg-dock")) b.closest(".lg-dock").remove(); return; }
+    t0 = Date.now(); place();
+    setTimeout(place, 1500); setTimeout(place, 3500);
   }
   document.addEventListener("turbo:load", kick);
   document.addEventListener("turbo:before-render", function () { if (lg.isOn()) lg.restore(); });
@@ -1927,7 +1967,7 @@ var LiquidGlass = (function () {
     pending = requestAnimationFrame(function () {
       pending = 0;
       if (!onProfile()) return;
-      if (!document.querySelector(".lg-toggle")) lg.mount();
+      if (!document.querySelector(".lg-toggle")) place();
       if (lg.isOn()) lg.adopt(chrome());
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
