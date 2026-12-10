@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      3.1.0
+// @version      3.2.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -506,7 +506,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "3.1.0";
+  var VERSION = "3.2.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625 };
@@ -539,7 +539,8 @@ var LiquidGlass = (function () {
     "--contribution-default-bgColor-0:var(--lg-tint)!important;--contribution-default-bgColor-1:#cfe9ff!important;--contribution-default-bgColor-2:#8fc4ff!important;",
     "--contribution-default-bgColor-3:#4a86f2!important;--contribution-default-bgColor-4:#1f4fd8!important;",
     "--color-calendar-graph-day-L1-bg:#cfe9ff!important;--color-calendar-graph-day-L2-bg:#8fc4ff!important;--color-calendar-graph-day-L3-bg:#4a86f2!important;--color-calendar-graph-day-L4-bg:#1f4fd8!important}",
-    "html.lg-on.lg-dark{--lg-acc:#8fd3ff}"
+    "html.lg-on.lg-dark{--lg-acc:#8fd3ff}",
+    ".lg-new{position:absolute;z-index:4;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#1f4fd8;box-shadow:0 0 0 2px #fff;pointer-events:none}"
   ].join("\n");
 
   function get(url) {
@@ -620,7 +621,7 @@ var LiquidGlass = (function () {
   function kick() {
     if (lg.isOn() && !onProfile()) lg.restore();
     if (!onProfile()) { var b = lg.button && lg.button(); if (b && b.closest(".lg-dock")) b.closest(".lg-dock").remove(); return; }
-    t0 = Date.now(); place(); mark();
+    t0 = Date.now(); place(); mark(); checkUpdate();
     setTimeout(place, 1500); setTimeout(place, 3500);
     /* get the first press ready while the page is idle */
     var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 1200); };
@@ -653,13 +654,47 @@ var LiquidGlass = (function () {
     place();
     lg.toggle();
   }, true);
+  function heroLink() { return document.querySelector('article.markdown-body a[href$="liquid-glass.user.js"]'); }
   function mark() {
-    var a = document.querySelector('article.markdown-body a[href$="liquid-glass.user.js"]');
-    if (a && !a.hasAttribute("data-lg-running")) {
-      a.setAttribute("data-lg-running", VERSION);
-      a.title = "Liquid Glass " + VERSION + " is running. The round button reinstalls or updates it.";
-    }
+    var a = heroLink();
+    if (!a) return;
+    var tip = "Liquid Glass " + VERSION + " is running. " +
+      (latest ? "Version " + latest + " is out: click the round button to update." : "The round button reinstalls or updates it.");
+    if (a.getAttribute("data-lg-running") !== VERSION || a.title !== tip) { a.setAttribute("data-lg-running", VERSION); a.title = tip; }
+    if (latest) dot(a);
   }
+
+  /* Is there a newer build? Ask the repository once per page load, past the browser cache. When there
+     is, a small cobalt dot sits on the round download button, which installs the update. */
+  var latest = null, asked = false;
+  function newer(a, b) {
+    a = a.split(".").map(Number); b = b.split(".").map(Number);
+    for (var i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+    return false;
+  }
+  function checkUpdate() {
+    if (asked) return;
+    asked = true;
+    get("https://raw.githubusercontent.com/HarrisonCN/HarrisonCN/main/liquid-glass.user.js?t=" + Date.now()).then(function (text) {
+      var m = /@version\s+([\d.]+)/.exec(text || "");
+      if (m && newer(m[1], VERSION)) {
+        latest = m[1];
+        console.info("[Liquid Glass] " + latest + " is out; this page runs " + VERSION + ". Click the round download button to update.");
+        mark();
+      }
+    }, function () {});
+  }
+  function dot(a) {
+    var img = a.querySelector("img"), host = a.parentElement;
+    if (!img || !host || !host.classList.contains("lg-anchor")) return;
+    var d = host.querySelector(".lg-new");
+    if (!d) { d = document.createElement("span"); d.className = "lg-new"; d.setAttribute("aria-hidden", "true"); host.appendChild(d); }
+    var h = host.getBoundingClientRect(), r = img.getBoundingClientRect(), k = Math.SQRT1_2;
+    if (!r.width) return;
+    d.style.left = (r.left - h.left + (DL.cx + DL.r * k) * r.width).toFixed(1) + "px";
+    d.style.top = (r.top - h.top + DL.cy * r.height - DL.r * k * r.width).toFixed(1) + "px";
+  }
+  addEventListener("resize", function () { if (latest) mark(); });
   document.documentElement.setAttribute("data-liquid-glass", VERSION);
   console.info("[Liquid Glass] " + VERSION + " is running");
   document.addEventListener("turbo:load", kick);
