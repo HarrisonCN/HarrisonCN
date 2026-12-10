@@ -28,6 +28,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/cards.py --login "${{ github.repository_owner }}" --out assets
+      - name: Build the glass edition of every card
+        run: python scripts/glass.py --src assets --out assets/glass
       - name: Commit if anything changed
         run: |
           git add assets
