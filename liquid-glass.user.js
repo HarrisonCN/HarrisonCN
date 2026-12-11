@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      4.0.0
+// @version      4.1.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -17,11 +17,11 @@
 
 
 /*
- * The full-screen page turn uses two files of the Liquid Glass UI kit, https://github.com/bilalgursen/liquid-glass,
- * bundled below as LGTurn: the wave's model and WebGL2 renderer (glass-wave-model.ts, glass-wave-renderer.ts),
- * which are Distortion Waves by Jakub Antalik (libraries.dev/waves). Both are MIT:
+ * The full-screen page turn uses the band of the Liquid Glass UI kit, https://github.com/bilalgursen/liquid-glass,
+ * bundled below as LGTurn: the band's shader from glass-sweep.ts and the numbers of the kit site's theme switch.
+ * The kit ports that band and those numbers from glimm (glimm.dev, Noman Ijaz). Both are MIT:
  *
- * MIT License. Copyright (c) 2026 Bilal Abdullah Gürşen. Copyright (c) 2026 Jakub Antalik.
+ * MIT License. Copyright (c) 2026 Bilal Abdullah Gürşen. Copyright (c) Noman Ijaz (glimm).
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -43,399 +43,195 @@
  */
 
 (function () {
-var LGTurn=(()=>{var ee=Object.defineProperty;var _e=Object.getOwnPropertyDescriptor;var Be=Object.getOwnPropertyNames;var Ce=Object.prototype.hasOwnProperty;var ke=(n,e,t)=>e in n?ee(n,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):n[e]=t;var De=(n,e)=>{for(var t in e)ee(n,t,{get:e[t],enumerable:!0})},Ue=(n,e,t,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let a of Be(e))!Ce.call(n,a)&&a!==t&&ee(n,a,{get:()=>e[a],enumerable:!(i=_e(e,a))||i.enumerable});return n};var Ge=n=>Ue(ee({},"__esModule",{value:!0}),n);var w=(n,e,t)=>ke(n,typeof e!="symbol"?e+"":e,t);var it={};De(it,{canTurn:()=>he,turnPage:()=>Le});var be={colorful:{colors:[[255,201,21],[126,196,255],[180,40,230],[235,100,160],[255,176,122],[154,160,255],[127,217,238]],ahead:[255,122,182],behind:[90,190,255]},green:{colors:[[53,186,0],[140,235,90],[0,196,110],[190,250,130],[40,160,60],[110,225,160],[90,210,40]],ahead:[196,255,120],behind:[0,150,70]},ocean:{colors:[[40,120,255],[90,200,255],[20,80,200],[120,230,240],[60,150,255],[150,180,255],[0,180,220]],ahead:[150,230,255],behind:[30,70,220]},sunset:{colors:[[255,140,60],[255,90,120],[255,200,80],[240,70,90],[255,170,120],[220,90,200],[255,120,80]],ahead:[255,220,120],behind:[200,60,160]},mono:{colors:[[240,240,245],[200,205,215],[255,255,255],[170,175,190],[225,228,235],[190,195,205],[245,245,250]],ahead:[255,255,255],behind:[160,165,180]}};function xe(n){let e={type:n,anticipation:.5,travel:2.28,launchGap:0,linger:-.35,rimFade:3.03,returnSpeed:1.45,pull:24,inhale:56,gatherGlow:.33,gatherDots:1,amplitude:34,lensWidth:150,aberration:.78,swell:22,blur:18,blurAhead:90,blurBehind:240,lead:130,tail:300,strength:.92,rimWidth:14,rimUnevenness:1,rimStrength:.82,rimSoftness:343,cornerRadius:62,rimPulse:.6,hairlineWidth:1.5,hairlineOpacity:.9,hairlineWhite:.95,hairlineLinger:.47,hairlineFade:3,orientation:.5,particleCount:64,particleSize:1.8,particleReach:150,particleFlight:30,particleGap:24,particleLife:2.19,particleSpread:1,palette:be.colorful};return n!=="center"?e:{...e,anticipation:.25,travel:3.43,rimFade:2.51,hairlineLinger:.96,strength:.6,rimStrength:.6,aberration:0,gatherGlow:0,gatherDots:0,particleCount:89,particleLife:3.93,particleSpread:.64,palette:be.green,cornerRadius:48,pull:14.4,inhale:33.6,amplitude:20.4,lensWidth:90,swell:13.2,blur:10.8,blurAhead:54,blurBehind:144,lead:78,tail:180,rimSoftness:205.8,particleReach:90,particleFlight:18,particleGap:11}}function le(n){return n.anticipation+Math.max(n.travel*.6,n.linger+n.rimFade,n.linger+n.hairlineLinger+n.hairlineFade,n.particleLife)}function se(n,e,t,i){let a=(o,l,c)=>{let r=1-o;return 3*r*r*o*l+3*r*o*o*c+o*o*o};return o=>{if(o<=0)return 0;if(o>=1)return 1;let l=0,c=1;for(let r=0;r<24;r++){let s=(l+c)/2;a(s,n,t)<o?l=s:c=s}return a((l+c)/2,e,i)}}var we=se(.22,1,.36,1),j=[.22,1,.36,1],ge=we;function ze(n){var o,l,c,r;let e=(o=n.easeX1)!=null?o:.22,t=(l=n.easeY1)!=null?l:1,i=(c=n.easeX2)!=null?c:.36,a=(r=n.easeY2)!=null?r:1;return e===.22&&t===1&&i===.36&&a===1?we:((e!==j[0]||t!==j[1]||i!==j[2]||a!==j[3])&&(j=[e,t,i,a],ge=se(Math.min(Math.max(e,0),1),t,Math.min(Math.max(i,0),1),a)),ge)}var ve=se(.42,0,.58,1),F=(n,e,t)=>{let i=Math.min(Math.max((t-n)/(e-n),0),1);return i*i*(3-2*i)};function ue(){return{ox:0,oy:0,tilt:0,spine:0,radius:0,moved:0,squash:1,time:0,energy:0,swell:0,width:0,height:0,gravity:0,glow:0,clearRadius:0,hairClearRadius:0,rim:0,sparkle:0,flying:0,launched:!1,hasCleared:!1,ring:!1,sideways:!1,hold:0}}var Q=60,We=1.4,Ie=.22,Ne=.5,Oe=100,qe=.45,Xe=.2,He=.55;function Re(n,e,t,i,a,o,l){let c=le(a),r=Math.min(Math.max(n,0),1)*c,s=r-a.anticipation,v=F(0,Math.max(a.anticipation,.001),r),u=Math.min(Math.max(s/a.travel,0),1),m=ze(a)(u),f=a.type==="center",E=a.type==="horizontal",A=f?1:We,x=e.x+e.w/2,d=e.y+e.h/2,M=Math.min(e.w,e.h)/2,y=E?e.h:e.w,b=f?0:Math.max(0,y/2-M),g=E?Math.PI/2:0,P=Math.cos(g),R=Math.sin(g),p=0;if(!f&&o){let G=E?o.y-d:o.x-x;p=Math.min(Math.max(G/Math.max(y/2,1),-1),1)}let S=p*y/2*a.orientation,L=p*a.orientation*qe,W=g+L,X=F(0,.45,m),V=Math.cos(W),_=Math.sin(W),B=0;for(let G=0;G<4;G++){let T=(G&1?t:0)-x-S*P,z=(G&2?i:0)-d-S*R;B=Math.max(B,Math.hypot((V*T+_*z)*A,-_*T+V*z))}let C=B+(a.swell+Q)*A,I=1-F(Xe,He,u),k=M+Math.max(a.launchGap,0),N=s<0?k+a.inhale*(1-v):k+(C+Oe-k)*m,O=Math.min(Ne*Math.max(a.gatherGlow,0),1),D=M-a.rimSoftness,q=B+(a.rimSoftness+a.swell)*A,h=l!=null?l:ue(),U=F(0,.1,m);return h.ox=x+S*U*P,h.oy=d+S*U*R,h.tilt=g+L*U,h.spine=b*(1-X),h.radius=N,h.moved=m,h.squash=1+(A-1)*F(0,.5,m),h.time=r,h.energy=F(0,.05,u)*I,h.swell=a.swell*F(0,.3,m),h.width=t,h.height=i,h.gravity=a.pull*v*(1-F(0,Ie,s)),h.glow=s<0?O*v:(O+(1-O)*F(0,.07,u))*I,h.clearRadius=D+(q-D)*ve((s-a.linger)/Math.max(a.rimFade,.01)),h.hairClearRadius=D+(q-D)*ve((s-a.linger-a.hairlineLinger)/Math.max(a.hairlineFade,.01)),h.rim=a.rimStrength*F(0,.1,u)*(1-F(.9,1,r/c)),h.sparkle=F(0,Math.max(a.anticipation,.001)*.35,r),h.flying=Math.max(s,0),h.launched=s>0,h.hasCleared=N>C,h.ring=f,h.sideways=E,h.hold=f?M:0,h}var $=7,Ye=new Float32Array($*3),oe=(n,e,t)=>{let i=Math.sin(n*e+t)*43758.5453;return i-Math.floor(i)};function Se(n,e,t,i,a){let o=Math.max(e/2-i,0),l=Math.max(t/2-i,0),c=4*(o+l+.5*Math.PI*i),r=Ye;for(let s=0;s<$;s++){let v=oe(s,12.9898,1.3),u=oe(s,78.233,4.1),m=oe(s,39.425,2.7),f=c*(s+.35*v)/$+n*(-22+44*u)*(1+2*a),E=c/$*(.2+.25*m),A=(.25+.3*a)*Math.sin(n*(1.1+1.2*v)*(1+a)+s*2.4);r[s*3]=f,r[s*3+1]=E,r[s*3+2]=(.2+2.6*u)*(1+A)}return r}var $e=.22,Ke=.3,te=(n,e,t)=>{let i=Math.sin(n*12.9898+e*78.233+t*37.719)*43758.5453;return i-Math.floor(i)};function Te(n){let e=[];for(let t=0;t<Math.round(n.particleCount);t++){let i=t+1,a=l=>i*l%1,o=a(.5497004779);e.push({index:i,column:(a(.7548776662)*2-1)*.92,heading:a(.7548776662)*2*Math.PI,pace:.35+.72*Math.sqrt(a(.8191725134)),drift:15+50*a(.6710436067),sway:3+11*a(.4142135624),swayRate:2.5+3.5*a(.7320508076),twinkleRate:8+12*a(.2360679775),phase:a(.6180339887)*2*Math.PI,life:n.particleLife*(.4+.6*a(.6457513111)),size:n.particleSize*(.55+.45*o*o),brightness:.3+.7*a(.6055512755),hop:.16+.14*a(.1231056256),hopOffset:a(.472135955)})}return e}function ye(n,e,t,i,a={x:0,y:0,a:0}){let o=.5+.5*Math.sin(e.time*n.twinkleRate+n.phase),l=n.brightness*(.7+.3*o),c=Math.min(Math.max(i.particleSpread,0),1),r=t.x+t.w/2,s=t.y+t.h/2;if(!e.launched){let y=e.time/n.hop+n.hopOffset,b=Math.floor(y),g=y-b,P=F(0,.25,g)*(1-F(.55,1,g)),R=1-F(i.anticipation*.75,i.anticipation,e.time),p=e.sparkle*P*R*l*i.gatherDots;if(e.ring){let h=te(n.index,b,1)*2*Math.PI,U=Math.min(t.w,t.h)/2+i.particleGap+i.particleFlight,T=U+Math.max(i.particleReach-U,0)*te(n.index,b,2)-i.particleFlight*g*g;return a.x=r+Math.cos(h)*T,a.y=s+Math.sin(h)*T,a.a=p,a}let S=(e.sideways?t.h:t.w)/2,L=(e.sideways?t.w:t.h)/2,W=(te(n.index,b,1)*2-1)*(S+24),X=i.particleGap+i.particleFlight,V=X+Math.max(i.particleReach-X,0)*te(n.index,b,2),_=Math.min(t.w,t.h)/2,B=L+V,C=Math.min(Math.max(W,-S+_),S-_),I=e.sideways?r+B:r+W,k=e.sideways?s+W:s-B,N=(e.sideways?r+L:r+C)-I,O=(e.sideways?s+C:s-L)-k,D=Math.max(Math.hypot(N,O),1),q=i.particleFlight*g*g;return a.x=I+N/D*q,a.y=k+O/D*q,a.a=p,a}let u=(1-F(n.life*.55,n.life,e.flying))*l,m=n.sway*Math.sin(n.swayRate*e.flying+n.phase)*Math.min(e.flying/.25,1);if(e.ring){let y=Math.min(t.w,t.h)/2,b=y+((e.radius-y)*n.pace+n.drift*e.flying)*c,g=Math.cos(n.heading),P=Math.sin(n.heading);return a.x=e.ox+g*b-P*m,a.y=e.oy+P*b+g*m,a.a=u,a}let f=Math.min(t.w,t.h)/2,E=1+$e*e.moved*n.pace*c,A=n.column*(e.sideways?t.h:t.w)/2*E+m,x=(f+(e.radius-f)*n.pace*c)*(1-Ke*n.column*n.column)+n.drift*e.flying*c,d=Math.cos(e.tilt),M=Math.sin(e.tilt);return a.x=e.ox+d*A+M*x,a.y=e.oy+M*A-d*x,a.a=u,a}function ne(n){let e=r=>{let s=r/255;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4)},[t,i,a]=[e(n[0]),e(n[1]),e(n[2])],o=Math.cbrt(.4122214708*t+.5363325363*i+.0514459929*a),l=Math.cbrt(.2119034982*t+.6806995451*i+.1073969566*a),c=Math.cbrt(.0883024619*t+.2817188376*i+.6299787005*a);return[.2104542553*o+.793617785*l-.0040720468*c,1.9779984951*o-2.428592205*l+.4505937099*c,.0259040371*o+.7827717662*l-.808675766*c]}var ce=`#version 300 es
-in vec2 aPos;
-out vec2 vUv;
-void main() {
-  vUv = aPos * 0.5 + 0.5;
-  gl_Position = vec4(aPos, 0.0, 1.0);
-}`,Ve=`#version 300 es
-precision highp float;
-in vec2 vUv;
-uniform sampler2D uTex;
-uniform vec2 uStep;
-uniform float uSigma;
-out vec4 outColor;
-void main() {
-  float r = ceil(uSigma * 3.0);
-  vec4 acc = vec4(0.0);
-  float wsum = 0.0;
-  for (float i = -48.0; i <= 48.0; i += 1.0) {
-    if (abs(i) > r) continue;
-    float w = exp(-0.5 * i * i / (uSigma * uSigma));
-    acc += texture(uTex, vUv + uStep * i) * w;
-    wsum += w;
-  }
-  outColor = acc / wsum;
-}`,Ze=`#version 300 es
-precision highp float;
-in vec2 vUv;
-uniform sampler2D uTex;
-uniform float uLod;
-out vec4 outColor;
-void main() { outColor = textureLod(uTex, vUv, uLod); }`,je=`#version 300 es
-precision highp float;
-uniform vec2 uSize;
-uniform vec2 uPx;
-uniform float uF[19];
-uniform sampler2D uC0;
-uniform sampler2D uC1;
-uniform sampler2D uC2;
-uniform sampler2D uR0;
-uniform sampler2D uR1;
-uniform sampler2D uR2;
-uniform int uContent;
-uniform int uRevealed;
-uniform int uLens;
-uniform int uLive;
-uniform int uSame;
-uniform int uRound;
-uniform float uFloor;
-uniform float uRelease;
-uniform float uAmplitude;
-uniform float uLensWidth;
-uniform float uAberration;
-uniform float uBlur;
-uniform float uBlurAhead;
-uniform float uBlurBehind;
-uniform float uNear;
-uniform vec3 uPal[9];
-uniform int uPalCount;
-uniform vec3 uAhead;
-uniform vec3 uBehind;
-uniform float uLead;
-uniform float uTail;
-uniform float uStrength;
-uniform float uRimWidth;
-uniform float uRimSoftness;
-uniform float uCorner;
-uniform float uUneven;
-uniform float uPulse;
-uniform float uHairW;
-uniform float uHairO;
-uniform float uHairWhite;
-uniform vec3 uLumps[${$}];
-out vec4 outColor;
+var LGTurn=(()=>{var V=Object.defineProperty;var le=Object.getOwnPropertyDescriptor;var ce=Object.getOwnPropertyNames;var fe=Object.prototype.hasOwnProperty;var de=(o,t)=>{for(var i in t)V(o,i,{get:t[i],enumerable:!0})},me=(o,t,i,p)=>{if(t&&typeof t=="object"||typeof t=="function")for(let d of ce(t))!fe.call(o,d)&&d!==i&&V(o,d,{get:()=>t[d],enumerable:!(p=le(t,d))||p.enumerable});return o};var he=o=>me(V({},"__esModule",{value:!0}),o);var we={};de(we,{TURN:()=>X,canTurn:()=>j,turnPage:()=>oe});var pe=`
+attribute vec2 a;
+void main() { gl_Position = vec4(a, 0.0, 1.0); }`,ge=`
+precision mediump float;
+uniform vec2  uRes;
+uniform float uTime;
+uniform float uProgress;    // 0..1 along the travel
+uniform float uAlpha;
+uniform float uTight;
+uniform vec2  uTravel;      // where the crest starts and ends, in screens from the side it leaves
+uniform float uFrom;        // 0 top, 1 bottom, 2 left, 3 right, 4 a ring from uOrigin
+uniform vec2  uOrigin;      // where the ring opens, in pixels from the top left corner
+uniform float uEdge;        // how far in from the edges its colour is left, in pixels (0: none)
+uniform float uWake;        // how long the wake behind the front is, in pixels (0: a crest)
+uniform float uLine;        // how thick the pale line at the front is, in pixels
+uniform float uDots;        // how many specks of light the wake carries, 0..1
+uniform float uDpr;
+uniform float uLinger;      // how far past an edge the front is when its colour has gone, in screens
+uniform vec4  uUnder;       // what a ring comes out from under: its centre and half size, in pixels (no size: nothing)
+uniform float uUnderR;      // its corner radius, in pixels
+uniform float uUnderA;      // 0..1, how much of it is still kept clear of the band
+uniform float uDusk;        // 0..1, how much the page away from uOrigin darkens (while it leans in)
+uniform float uTones;       // how far the colours run across the band and along it
+uniform float uStops;       // 1: four colours of its own, 0: the palette
+uniform vec3  uC0;
+uniform vec3  uC1;
+uniform vec3  uC2;
+uniform vec3  uC3;
+uniform float uHue;
+uniform float uBrightness;
+uniform float uSwell;
+uniform float uCurve;       // how far the ends trail the middle, in screen heights
+uniform float uCenter;      // where the curve centres, 0..1 across
+uniform vec3  uPalA;
+uniform vec3  uPalB;
+uniform vec3  uPalC;
+uniform vec3  uPalD;
 
-const float coverZone = ${Q.toFixed(1)};
-const float PI = 3.14159265;
+#define PI 3.14159265359
 
-struct Field { float d; vec2 n; vec2 q; vec2 raw; float g; };
-
-float heldAt(vec2 p) {
-  if (uF[16] <= 0.0) return 1.0;
-  return smoothstep(uF[16] * 0.9, uF[16] * 1.8, length(p - vec2(uF[0], uF[1])));
+vec3 pal(float t) {
+  if (uStops < 0.5) return uPalA + uPalB * cos(2.0 * PI * (uPalC * t + uPalD));
+  // Four colours in a ring, each run into the next.
+  float f = fract(t) * 4.0;
+  float k = smoothstep(0.0, 1.0, fract(f));
+  if (f < 1.0) return mix(uC0, uC1, k);
+  if (f < 2.0) return mix(uC1, uC2, k);
+  if (f < 3.0) return mix(uC2, uC3, k);
+  return mix(uC3, uC0, k);
 }
 
-Field fieldAt(vec2 p) {
-  vec2 raw = p - vec2(uF[0], uF[1]);
-  float cs = cos(uF[14]), sn = sin(uF[14]);
-  vec2 q = vec2(cs * raw.x + sn * raw.y, -sn * raw.x + cs * raw.y);
-  float spine = uF[2], radius = uF[3], squash = uF[4], time = uF[5], swell = uF[7];
-  float mx = q.x * squash;
-  vec2 v = vec2(max(abs(mx) - spine, 0.0), q.y);
-  float l = max(length(v), 1e-3);
-  vec2 grad = vec2(v.x * sign(q.x) * squash, v.y) / l;
-  float g = max(length(grad), 1e-3);
-  float bend;
-  if (uF[15] > 0.5) {
-    float a = atan(q.y, q.x);
-    bend = 0.62 * sin(2.0 * a + time * 1.1) + 0.38 * sin(3.0 * a - time * 1.5 + 1.7);
+// The page under the band darkens a little while it leans in, least at the point it leans towards.
+vec4 dusked(vec4 c) {
+  if (uDusk <= 0.0) return c;
+  vec2 at = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  float near = exp(-distance(at, uOrigin) / (0.45 * min(uRes.x, uRes.y)));
+  return vec4(c.rgb, c.a + (1.0 - c.a) * uDusk * (1.0 - near));
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 s = vec2(uv.x, 1.0 - uv.y);   // from the top left corner
+  // What a ring comes out from under is left clear: the band is drawn around it, not over it.
+  float clear = 1.0;
+  if (uUnder.z > 0.0) {
+    vec2 q = abs(s * uRes - uUnder.xy) - uUnder.zw + uUnderR;
+    float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uUnderR;
+    clear = mix(1.0, smoothstep(-0.5 * uDpr, 0.5 * uDpr, edge), uUnderA);
+  }
+  float pos = uTravel.x + uProgress * (uTravel.y - uTravel.x);
+  float cross = s.x;
+  float unit = uRes.y;   // what d is measured in, in pixels
+  float d;
+  if (uFrom > 3.5) {
+    // A ring: how far out from where it opened, in screen heights.
+    d = distance(s * uRes, uOrigin) / uRes.y - pos;
   } else {
-    float s = mx * 0.0058;
-    bend = 0.62 * sin(s + time * 1.1) + 0.38 * sin(s * 2.1 - time * 1.5 + 1.7);
+    // A band: away from the side it leaves, down the screen from the top.
+    bool sideways = uFrom > 1.5;
+    float axis = sideways ? s.x : s.y;
+    if (sideways) cross = s.y;
+    if (mod(uFrom, 2.0) > 0.5) axis = 1.0 - axis;
+    float shape = sideways ? uRes.x / uRes.y : uRes.y / uRes.x;
+    if (sideways) unit = uRes.x;
+
+    // The ends trail the middle on a parabola.
+    float c = (cross - uCenter) / 0.5;
+    float cc = clamp(c, -1.0, 1.0);
+    d = axis - pos + uCurve * cc * cc;
+    // Measured square to the band, not along its travel: its slanted ends would come out thinner.
+    // Past the end of the curve (a band centred on something near a side of the screen runs
+    // straight from there on) the measure is let go over a quarter of the screen, not at once:
+    // the band would change its width along a line.
+    float bend = 2.0 * uCurve * cc / 0.5 * (1.0 - smoothstep(1.0, 1.5, abs(c))) * shape;
+    d /= sqrt(1.0 + bend * bend);
   }
-  vec2 n = grad / g;
-  Field o;
-  o.d = (l - radius) / g + swell * bend;
-  o.n = vec2(cs * n.x - sn * n.y, sn * n.x + cs * n.y);
-  o.q = q;
-  o.raw = raw;
-  o.g = g;
-  return o;
-}
+  if (uWake > 0.5 && uStops > 0.5) {
+    // A front with a wake. From the front back: a pale line, the light colour, the vivid one,
+    // then the deep one thinning out; ahead of it, a faint dark haze.
+    float far = d * unit;
+    vec2 at = s * uRes;
+    float turn = uFrom > 3.5 ? atan(at.y - uOrigin.y, at.x - uOrigin.x) / (2.0 * PI) : cross;
+    float uneven = 1.0 + uTones * (sin(turn * 2.0 * PI * 3.0 + uTime * 0.6) * 0.18 + sin(turn * 2.0 * PI * 7.0 - uTime * 0.4) * 0.08);
+    float b = max(-far, 0.0) / (uWake * uneven);
+    float a = max(far, 0.0) / (uWake * 0.3);
+    vec3 wakeCol = b < 0.07 ? mix(uC3, uC2, b / 0.07) : b < 0.22 ? mix(uC2, uC1, (b - 0.07) / 0.15) : mix(uC1, uC0, clamp((b - 0.22) / 0.4, 0.0, 1.0));
+    float wakeA = step(far, 0.0) * min(0.9 * exp(-b * 4.5) + 0.35 * (1.0 - smoothstep(0.35, 1.0, b)), 1.0);
+    float hazeA = step(0.0, far) * 0.45 * exp(-a * a * 1.6);
+    vec3 rgb = uC0 * 0.45 * hazeA + wakeCol * wakeA;
+    float alpha = hazeA + wakeA;
 
-/* The progressive blur, as the stacked blurred copies: near over sharp, far
-   over that, each taking over where the last ends.
+    // Specks of light in the wake, each in a cell of its own, coming and going.
+    vec2 cell = floor(at / (16.0 * uDpr));
+    float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+    vec2 spot = (cell + 0.2 + 0.6 * vec2(fract(h * 17.0), fract(h * 71.0))) * 16.0 * uDpr;
+    float speck = step(1.0 - uDots * 0.35, h) * (1.0 - smoothstep(0.5 * uDpr, 1.5 * uDpr, distance(at, spot)));
+    speck *= (0.5 + 0.5 * sin(uTime * 3.0 + h * 40.0)) * step(far, 0.0) * (1.0 - smoothstep(0.1, 1.0, b));
+    rgb = rgb * (1.0 - speck) + vec3(speck);
+    alpha = alpha * (1.0 - speck) + speck;
 
-   Every read names its level. These calls sit inside branches that differ
-   from one pixel to the next, where the derivatives a plain texture() picks
-   its mip level from are undefined: along each branch's boundary it would
-   read a far smaller level, and draw the boundary as a thin dotted line. */
-vec3 side(sampler2D a, sampler2D b, sampler2D c, vec2 s, float tn, float tf) {
-  vec2 uv = clamp(s, vec2(0.5), uSize - 0.5) / uSize;
-  vec3 col = textureLod(a, uv, 0.0).rgb;
-  if (tn > 0.0) col = mix(col, textureLod(b, uv, 0.0).rgb, tn);
-  if (tf > 0.0) col = mix(col, textureLod(c, uv, 0.0).rgb, tf);
-  return col;
-}
+    // The colour it leaves on the edges of the screen: pale as it arrives, then vivid, then deep, then gone.
+    float behindIt = max(-d, 0.0);
+    float inset = min(min(at.x, uRes.x - at.x), min(at.y, uRes.y - at.y)) / max(uEdge, 1.0);
+    float age = clamp(behindIt / uLinger, 0.0, 1.0);
+    vec3 rimCol = age < 0.12 ? mix(uC3, uC2, age / 0.12) : age < 0.4 ? mix(uC2, uC1, (age - 0.12) / 0.28) : mix(uC1, uC0, (age - 0.4) / 0.6);
+    rimCol = mix(rimCol, uC0, clamp(inset * 0.6, 0.0, 1.0));
+    float rimA = exp(-inset * inset) * smoothstep(0.0, 0.04, behindIt) * (1.0 - smoothstep(0.55, 1.0, age)) * step(0.5, uEdge);
+    rgb = rgb * (1.0 - rimA) + rimCol * rimA;
+    alpha = alpha * (1.0 - rimA) + rimA;
 
-const vec3 spectrum[5] = vec3[5](
-  vec3(0.571, 0.0, 0.0), vec3(0.343, 0.206, 0.0), vec3(0.086, 0.588, 0.086), vec3(0.0, 0.206, 0.343), vec3(0.0, 0.0, 0.571)
-);
+    // The line at the front, over all of it.
+    float line = 0.85 * exp(-far * far / (uLine * uLine));
+    rgb = rgb * (1.0 - line) + mix(uC3, vec3(1.0), 0.6) * line;
+    alpha = alpha * (1.0 - line) + line;
 
-vec3 lensed(int which, vec2 s, vec2 split, float tn, float tf) {
-  if (dot(split, split) < 0.0625) {
-    return which == 0 ? side(uC0, uC1, uC2, s, tn, tf) : side(uR0, uR1, uR2, s, tn, tf);
-  }
-  vec3 o = vec3(0.0);
-  for (int i = 0; i < 5; i++) {
-    float along = float(i) / 4.0 * 2.0 - 1.0;
-    vec3 c = which == 0 ? side(uC0, uC1, uC2, s + split * along, tn, tf) : side(uR0, uR1, uR2, s + split * along, tn, tf);
-    o += c * spectrum[i];
-  }
-  return o;
-}
-
-float continuousRectSDF(vec2 p, vec2 halfSize, float radius) {
-  float a = min(radius * 1.528665, min(halfSize.x, halfSize.y));
-  vec2 q = abs(p) - (halfSize - a);
-  if (q.x <= 0.0 || q.y <= 0.0) return max(abs(p.x) - halfSize.x, abs(p.y) - halfSize.y);
-  const float n = 3.26;
-  vec2 u = q / a;
-  float norm = pow(pow(u.x, n) + pow(u.y, n), 1.0 / n);
-  vec2 gg = pow(u / max(norm, 1e-4), vec2(n - 1.0));
-  return (norm - 1.0) * a / max(length(gg), 1e-3);
-}
-
-/* The area's edge: the continuous corners of an iOS screen, or the circular
-   ones CSS draws. */
-float edgeSDF(vec2 p, vec2 halfSize, float radius) {
-  if (uRound == 0) return continuousRectSDF(p, halfSize, radius);
-  float r = min(radius, min(halfSize.x, halfSize.y));
-  vec2 q = abs(p) - (halfSize - r);
-  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
-}
-
-vec2 perimeterAt(vec2 p, vec2 halfSize, float r) {
-  float ex = max(halfSize.x - r, 0.0);
-  float ey = max(halfSize.y - r, 0.0);
-  float arc = 0.5 * PI * r;
-  float P = 4.0 * (ex + ey + arc);
-  float ax = abs(p.x), ay = abs(p.y);
-  if (ax > ex && ay > ey) {
-    vec2 v = p - vec2(sign(p.x) * ex, sign(p.y) * ey);
-    float a, base;
-    if (p.x >= 0.0 && p.y < 0.0) { a = atan(v.x, -v.y); base = ex; }
-    else if (p.x >= 0.0) { a = atan(v.y, v.x); base = ex + arc + 2.0 * ey; }
-    else if (p.y >= 0.0) { a = atan(-v.x, v.y); base = 3.0 * ex + 2.0 * arc + 2.0 * ey; }
-    else { a = atan(-v.y, -v.x); base = 3.0 * ex + 3.0 * arc + 4.0 * ey; }
-    return vec2(base + r * clamp(a, 0.0, 0.5 * PI), P);
-  }
-  bool sideHit = ax > ex ? true : (ay > ey ? false : (halfSize.x - ax) < (halfSize.y - ay));
-  if (sideHit) return vec2(p.x >= 0.0 ? ex + arc + (p.y + ey) : 3.0 * ex + 3.0 * arc + 2.0 * ey + (ey - p.y), P);
-  return vec2(p.y < 0.0 ? (p.x >= 0.0 ? p.x : P + p.x) : ex + 2.0 * arc + 2.0 * ey + (ex - p.x), P);
-}
-
-float rimThickness(float s, float P) {
-  float t = 0.08;
-  for (int i = 0; i < ${$}; i++) {
-    float ds = s - uLumps[i].x;
-    ds -= P * floor(ds / P + 0.5);
-    float k = ds / uLumps[i].y;
-    t += uLumps[i].z * exp(-k * k);
-  }
-  return t / 1.0498;
-}
-
-float dither(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5; }
-
-vec3 paletteAt(float u) {
-  float x = fract(u) * float(uPalCount);
-  int i = min(int(x), uPalCount - 1);
-  int j = i + 1 == uPalCount ? 0 : i + 1;
-  float m = fract(x);
-  m = m * m * (3.0 - 2.0 * m);
-  return mix(uPal[i], uPal[j], m);
-}
-
-vec3 oklabToSRGB(vec3 c) {
-  float l = c.x + 0.3963377774 * c.y + 0.2158037573 * c.z;
-  float m = c.x - 0.1055613458 * c.y - 0.0638541728 * c.z;
-  float s = c.x - 0.0894841775 * c.y - 1.2914855480 * c.z;
-  l = l * l * l; m = m * m * m; s = s * s * s;
-  vec3 lin = clamp(vec3(
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-  ), 0.0, 1.0);
-  return mix(12.92 * lin, 1.055 * pow(lin, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), lin));
-}
-
-void main() {
-  vec2 p = vec2(gl_FragCoord.x, uPx.y - gl_FragCoord.y) * (uSize.x / uPx.x);
-
-  if (uLive == 0) {
-    outColor = vec4(uRevealed == 1 ? textureLod(uR0, p / uSize, 0.0).rgb : textureLod(uC0, p / uSize, 0.0).rgb, 1.0);
+    float k = min(uAlpha, 1.0);
+    gl_FragColor = dusked(vec4(rgb * uBrightness * k, alpha * k) * clear);
     return;
   }
 
-  Field w = fieldAt(p);
-  float energy = uF[6], gravity = uF[10];
-  float held = heldAt(p);
+  float band = exp(-d * d * uTight);
 
-  // \u2500\u2500\u2500 The two screens, through the swell (waveLens) \u2500\u2500\u2500
-  vec2 s = p;
-  vec2 split = vec2(0.0);
-  if (uLens == 1) {
-    float u = w.d / (uLensWidth * (w.d > 0.0 ? 0.85 : 1.5));
-    float lift = exp(-u * u);
-    float r = max(length(w.raw), 1.0);
-    vec2 swollen = w.n * energy * uAmplitude * lift * held;
-    vec2 inward = w.raw / r;
-    s = p - swollen + inward * gravity * exp(-r / 900.0) * held;
-    split = (swollen - inward * gravity * exp(-r / 240.0) * held) * uAberration;
-  }
-  // The progressive blur, read where the pixel is (waveBlurMask).
-  float bu = w.d / (w.d > 0.0 ? uBlurAhead : uBlurBehind);
-  float radius = energy * uBlur * exp(-bu * bu) * held;
-  float tn = clamp(radius / max(uNear, 1e-3), 0.0, 1.0);
-  tn = tn * tn * (3.0 - 2.0 * tn);
-  float tf = clamp((radius - uNear) / max(uBlur - uNear, 1e-3), 0.0, 1.0);
-  tf = tf * tf * (3.0 - 2.0 * tf);
+  // The slope of the crest, as if it stood up from the page: the colours turn with it.
+  float slope = -2.0 * d * uTight * band;
+  vec3 N = normalize(vec3(0.0, -slope * 0.18, 1.0));
 
-  float cover = 1.0;
-  if (uContent == 1 && uF[17] > 0.5) cover = smoothstep(-coverZone, coverZone, w.d);
-  if (uContent == 0) cover = 0.0;
+  // A short, faint wake behind the crest, and a halo while it is mid-screen.
+  float behind = max(-d, 0.0);
+  float trail = smoothstep(0.0, 0.08, behind) * (1.0 - smoothstep(0.12, 0.65, behind)) * 0.10;
+  float halo = exp(-d * d * 2.5) * 0.05 * 4.0 * uProgress * (1.0 - uProgress);
+  // The colour it leaves on the edges of the screen, where it has passed.
+  vec2 px = s * uRes;
+  float inset = min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y)) / max(uEdge, 1.0);
+  float rim = exp(-inset * inset) * smoothstep(0.0, 0.12, behind) * step(0.5, uEdge);
+  float intensity = clamp(max(band, trail) + halo * (1.0 - band) + rim, 0.0, 1.0);
 
-  // How much of this pixel the canvas owns. All of it when opaque; over a
-  // page, only what the wave changes: where the lens moves, splits or blurs
-  // the screen, and where the revealed screen has taken over from the
-  // content the page is still showing. Each reaches 1 well before its
-  // effect can be seen, so the hand-over to the page has no seam.
-  float own = uFloor;
-  if (own < 1.0) {
-    float moved = max(smoothstep(0.03, 0.4, length(s - p)), smoothstep(0.03, 0.4, length(split)));
-    own = max(own, max(moved, smoothstep(0.0, 0.6, radius)));
-    // (Ours, for a whole page: behind the front the page itself is the revealed screen already, so
-    // the canvas lets go of it uRelease points behind the front. 0: it keeps all of it, as the package does.)
-    float kept = uRelease > 0.0 ? smoothstep(-uRelease - 40.0, -uRelease, w.d) : 1.0;
-    if (uSame == 0 && uContent == 1) own = max(own, (1.0 - smoothstep(0.9, 1.0, cover)) * kept);
-  }
+  float ripple = sin(cross * 12.0 + uv.y * 3.0 + uTime * 0.40) * 0.015;
+  float t = N.y * 0.08 + uv.y * 0.90 + cross * 0.16 + ripple + uHue + uTime * 0.04;
+  // Several tones at once: the colours run across the band, front to back, and drift along it.
+  float along = uFrom > 3.5 ? atan(s.y * uRes.y - uOrigin.y, s.x * uRes.x - uOrigin.x) / (2.0 * PI) : cross;
+  t += uTones * (d * 2.4 + sin(along * 2.0 * PI * 2.0 + uTime * 0.30) * 0.14 + sin(along * 2.0 * PI * 5.0 - uTime * 0.22) * 0.06);
+  // Neighbouring hues run into one another instead of standing in lanes (less so with tones on: they would run into one).
+  float near = mix(0.18, 0.05, clamp(uTones, 0.0, 1.0));
+  vec3 col = (pal(t) * 0.50 + pal(t - near) * 0.25 + pal(t + near) * 0.25) * uBrightness;
 
-  vec3 col = vec3(0.0);
-  if (own > 0.0) {
-    if (uSame == 1) {
-      col = lensed(0, s, split, tn, tf);
-    } else {
-      bool showRevealed = uRevealed == 1 && w.d <= coverZone + 6.0 && cover < 1.0;
-      if (showRevealed) col = lensed(1, s, split, tn, tf);
-      if (cover > 0.0) col = mix(col, lensed(0, s, split, tn, tf), cover);
-    }
-  }
+  vec3 H = normalize(normalize(vec3(0.35, 0.55, 0.9)) + vec3(0.0, 0.0, 1.0));
+  float fresnel = pow(1.0 - clamp(N.z, 0.0, 1.0), 3.0);
+  float spec = pow(clamp(dot(N, H), 0.0, 1.0), 80.0);
 
-  // \u2500\u2500\u2500 The colour (waveBand) \u2500\u2500\u2500
-  float d = w.d, time = uF[5], glow = uF[11], rim = uF[13];
-  vec2 c = p - uSize * 0.5;
-  float inset = max(-edgeSDF(c, uSize * 0.5, uCorner), 0.0);
-  bool nearEdge = rim > 0.0 && inset < max(uRimWidth * 2.2 * (1.0 + 1.9 * uUneven), uHairW * 0.5 + 0.75);
-  if (glow <= 0.0 && !nearEdge) {
-    outColor = vec4((col + dither(gl_FragCoord.xy) / 255.0) * own, own);
-    return;
-  }
-  bool ring = uF[15] > 0.5;
-  float turn = atan(w.q.y, w.q.x);
-  float along = w.q.x * 0.0068;
-  float lobes = ring
-    ? 0.5 + 0.5 * sin(2.0 * turn + time * 1.4) * cos(turn - time * 0.7 + 1.2)
-    : 0.5 + 0.5 * sin(along * 1.3 + time * 1.4) * cos(along * 0.6 - time * 0.7 + 1.2);
-  float bandA = 0.0;
-  if (glow > 0.0 && d < uLead) {
-    if (d >= 0.0) {
-      float k = 1.0 - d / uLead;
-      bandA = k * k * k * (k * (k * 6.0 - 15.0) + 10.0);
-    } else {
-      bandA = pow(1.0 - clamp(-d / (uTail * mix(0.6, 1.3, lobes)), 0.0, 1.0), 2.3);
-    }
-    bandA *= glow * uStrength * mix(0.6, 1.0, exp(-inset / 140.0)) * held;
-  }
-  float aroundA = atan(c.y / uSize.y, c.x / uSize.x);
-  float rimA = 0.0;
-  float hairA = 0.0;
-  float shimmer = 0.5;
-  if (nearEdge) {
-    vec2 edge = perimeterAt(c, uSize * 0.5, uCorner);
-    float thickness = 1.0;
-    if (uUneven > 0.0) thickness = max(1.0 + (rimThickness(edge.x, edge.y) - 1.0) * uUneven, 0.04);
-    float hk = inset / (uRimWidth * thickness);
-    float hug = exp(-hk * hk);
-    float reached = 1.0 - smoothstep(-uLead * 0.7, uLead * 0.5, d);
-    float kept = smoothstep(-uRimSoftness, uRimSoftness, d + (uF[3] - uF[12]) / w.g);
-    shimmer = 0.5 + 0.5 * sin(time * 3.4 - edge.x / edge.y * 4.0 * PI);
-    rimA = hug * reached * kept * rim * mix(1.0, 0.7 + 0.3 * shimmer, uPulse);
-    if (uHairW > 0.0) {
-      float line = 1.0 - smoothstep(uHairW * 0.5, uHairW * 0.5 + 0.75, inset);
-      float hairKept = smoothstep(-uRimSoftness, uRimSoftness, d + (uF[3] - uF[18]) / w.g);
-      hairA = line * reached * hairKept * rim * uHairO
-        * mix(0.5, 1.0, smoothstep(0.1, 1.5, thickness))
-        * mix(1.0, 0.55 + 0.45 * shimmer, uPulse);
-    }
-  }
-  float a = 1.0 - (1.0 - bandA) * (1.0 - rimA);
-  float total = 1.0 - (1.0 - a) * (1.0 - hairA);
-  if (total <= 0.0005) {
-    outColor = vec4((col + dither(gl_FragCoord.xy) / 255.0) * own, own);
-    return;
-  }
-  float flow = 0.62 + (ring ? turn / (2.0 * PI) : along * 0.2) + time * 0.13 + d * 0.0015 + (ring ? 0.0 : 0.05 * sin(w.q.y * 0.009 + time));
-  vec3 lab = paletteAt(flow);
-  lab = mix(lab, uAhead, 0.5 * exp(-pow((d - 30.0) / 50.0, 2.0)));
-  lab = mix(lab, uBehind, 0.5 * exp(-pow((d + 84.0) / 72.0, 2.0)));
-  lab.yz *= 1.22;
-  lab = mix(lab, vec3(0.99, 0.0, 0.0), 0.7 * exp(-pow((d + 8.0) / 26.0, 2.0)));
-  vec3 rimLab = paletteAt(aroundA / (2.0 * PI) + time * (0.12 + 0.25 * uPulse) + inset * 0.0012);
-  rimLab.yz *= 1.1;
-  lab = mix(lab, rimLab, rimA / (rimA + bandA + 1e-4));
-  vec3 rgb = oklabToSRGB(lab);
-  if (hairA > 0.0) {
-    vec3 hair = mix(oklabToSRGB(rimLab), vec3(1.0), uHairWhite * (0.5 + 0.5 * shimmer));
-    rgb = (rgb * a * (1.0 - hairA) + hair * hairA) / total;
-  }
-  float noise = dither(gl_FragCoord.xy) * 2.0 / 255.0;
-  // The colour over the screens, as the band view over the transition \u2014
-  // premultiplied, so it lies as well over the page where the canvas is clear.
-  float over = clamp(total + noise, 0.0, 1.0);
-  outColor = vec4(col * own * (1.0 - over) + clamp(rgb + noise, 0.0, 1.0) * over, 1.0 - (1.0 - own) * (1.0 - over));
-}`,Qe=`#version 300 es
-in vec3 aDot;
-uniform vec2 uSize;
-uniform float uPoint;
-out float vA;
-void main() {
-  vec2 clip = vec2(aDot.x / uSize.x * 2.0 - 1.0, 1.0 - aDot.y / uSize.y * 2.0);
-  gl_Position = vec4(clip, 0.0, 1.0);
-  gl_PointSize = uPoint;
-  vA = aDot.z;
-}`,Je=`#version 300 es
-precision highp float;
-in float vA;
-uniform float uScale;
-uniform float uPoint;
-out vec4 outColor;
-void main() {
-  float a = fract(vA);
-  float size = floor(vA) / 10.0;
-  float r = length(gl_PointCoord - 0.5) * uPoint;
-  float edge = size * uScale * 0.5;
-  float cov = clamp(edge - r + 0.5, 0.0, 1.0);
-  outColor = vec4(vec3(1.0) * a * cov, a * cov);
-}`;function Ee(n,e,t){let i=n.createShader(e);if(n.shaderSource(i,t),n.compileShader(i),!n.getShaderParameter(i,n.COMPILE_STATUS))throw new Error(`${e===n.VERTEX_SHADER?"vertex":"fragment"} shader: ${n.isContextLost()?"context lost":n.getShaderInfoLog(i)}`);return i}function re(n,e,t){let i=n.createProgram();if(n.attachShader(i,Ee(n,n.VERTEX_SHADER,e)),n.attachShader(i,Ee(n,n.FRAGMENT_SHADER,t)),n.bindAttribLocation(i,0,"aPos"),n.bindAttribLocation(i,0,"aDot"),n.linkProgram(i),!n.getProgramParameter(i,n.LINK_STATUS))throw new Error(n.getProgramInfoLog(i)||"link");let a=new Map;return{p:i,loc:l=>(a.has(l)||a.set(l,n.getUniformLocation(i,l)),a.get(l))}}var et=["uC0","uC1","uC2","uR0","uR1","uR2"],K=7;function Ae(n){let e=n;return{w:e.naturalWidth||e.videoWidth||e.displayWidth||e.width||1,h:e.naturalHeight||e.videoHeight||e.displayHeight||e.height||1}}var ae=class{constructor(e,t={}){this.canvas=e;w(this,"gl");w(this,"quad");w(this,"dots");w(this,"main");w(this,"blur");w(this,"copy");w(this,"dot");w(this,"screens",{content:null,revealed:null});w(this,"blank",null);w(this,"sizePt",{w:1,h:1});w(this,"farBlur",-1);w(this,"field",new Float32Array(19));w(this,"dotsSize",0);w(this,"pal",new Float32Array(27));w(this,"palKey",null);w(this,"ahead",new Float32Array(3));w(this,"behind",new Float32Array(3));w(this,"alpha");w(this,"ok");w(this,"scratches",new Map);this.alpha=!!t.alpha;let i=e.getContext("webgl2",{antialias:!1,premultipliedAlpha:!0,alpha:this.alpha,depth:!1,stencil:!1,preserveDrawingBuffer:!1});if(this.ok=!!i,this.gl=i,!i){this.quad=this.dots=null,this.main=this.blur=this.copy=this.dot=null;return}this.main=re(i,ce,je),this.blur=re(i,ce,Ve),this.copy=re(i,ce,Ze),this.dot=re(i,Qe,Je),this.quad=i.createBuffer(),i.bindBuffer(i.ARRAY_BUFFER,this.quad),i.bufferData(i.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),i.STATIC_DRAW),this.dots=i.createBuffer()}get lost(){return!this.ok||this.gl.isContextLost()}get maxTextureSize(){return this.ok?this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE):0}has(e){return!!this.screens[e]}texture(e,t,i,a=!1){let o=this.gl,l=o.createTexture();return o.bindTexture(o.TEXTURE_2D,l),o.pixelStorei(o.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1),i?o.texImage2D(o.TEXTURE_2D,0,o.RGBA,o.RGBA,o.UNSIGNED_BYTE,i):o.texImage2D(o.TEXTURE_2D,0,o.RGBA,e,t,0,o.RGBA,o.UNSIGNED_BYTE,null),o.texParameteri(o.TEXTURE_2D,o.TEXTURE_MIN_FILTER,a?o.LINEAR_MIPMAP_LINEAR:o.LINEAR),o.texParameteri(o.TEXTURE_2D,o.TEXTURE_MAG_FILTER,o.LINEAR),o.texParameteri(o.TEXTURE_2D,o.TEXTURE_WRAP_S,o.CLAMP_TO_EDGE),o.texParameteri(o.TEXTURE_2D,o.TEXTURE_WRAP_T,o.CLAMP_TO_EDGE),a&&o.generateMipmap(o.TEXTURE_2D),l}target(e,t){let i=this.gl,a=this.texture(e,t),o=i.createFramebuffer();return i.bindFramebuffer(i.FRAMEBUFFER,o),i.framebufferTexture2D(i.FRAMEBUFFER,i.COLOR_ATTACHMENT0,i.TEXTURE_2D,a,0),{tex:a,fb:o,w:e,h:t}}drop(e){e&&(this.gl.deleteTexture(e.tex),this.gl.deleteFramebuffer(e.fb))}quadDraw(e){let t=this.gl;t.useProgram(e.p),t.bindBuffer(t.ARRAY_BUFFER,this.quad),t.enableVertexAttribArray(0),t.vertexAttribPointer(0,2,t.FLOAT,!1,0,0),t.drawArrays(t.TRIANGLE_STRIP,0,4)}blurred(e,t,i,a,o){let l=this.gl,c=t/this.sizePt.w,r=a*c,s=Math.max(1,Math.round(r/5)),v=Math.max(1,Math.round(t/s)),u=Math.max(1,Math.round(i/s)),m=o;(!m||m.w!==v||m.h!==u)&&(this.drop(m),m=this.target(v,u));let f=this.scratch(v,u);l.viewport(0,0,v,u),l.bindFramebuffer(l.FRAMEBUFFER,m.fb),l.activeTexture(l.TEXTURE0),l.bindTexture(l.TEXTURE_2D,e),l.useProgram(this.copy.p),l.uniform1i(this.copy.loc("uTex"),0),l.uniform1f(this.copy.loc("uLod"),Math.log2(s)),this.quadDraw(this.copy);let E=r/s;return l.useProgram(this.blur.p),l.uniform1i(this.blur.loc("uTex"),0),l.uniform1f(this.blur.loc("uSigma"),Math.max(E,.01)),l.bindFramebuffer(l.FRAMEBUFFER,f.fb),l.bindTexture(l.TEXTURE_2D,m.tex),l.uniform2f(this.blur.loc("uStep"),1/v,0),this.quadDraw(this.blur),l.bindFramebuffer(l.FRAMEBUFFER,m.fb),l.bindTexture(l.TEXTURE_2D,f.tex),l.uniform2f(this.blur.loc("uStep"),0,1/u),this.quadDraw(this.blur),l.bindFramebuffer(l.FRAMEBUFFER,null),m}scratch(e,t){let i=`${e}x${t}`,a=this.scratches.get(i);return a||(a=this.target(e,t),this.scratches.set(i,a)),a}setScreen(e,t,i,a,o="content"){if(!this.ok)return;let l=this.gl,{w:c,h:r}=Ae(e);this.sizePt.w=t,this.sizePt.h=i;let s=this.screens[o];s&&(s.w!==c||s.h!==r)&&(this.dropScreen(s),s=null),s?(l.bindTexture(l.TEXTURE_2D,s.sharp),l.pixelStorei(l.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1),l.texImage2D(l.TEXTURE_2D,0,l.RGBA,l.RGBA,l.UNSIGNED_BYTE,e),l.generateMipmap(l.TEXTURE_2D)):s={sharp:this.texture(c,r,e,!0),near:null,far:null,w:c,h:r},s.near=this.blurred(s.sharp,s.w,s.h,K,s.near),s.far=this.blurred(s.sharp,s.w,s.h,Math.max(a,K),s.far),this.screens[o]=s,this.farBlur=a}setSize(e,t){this.sizePt.w=Math.max(e,1),this.sizePt.h=Math.max(t,1)}clearScreen(e){this.ok&&(this.dropScreen(this.screens[e]),this.screens[e]=null)}dropScreen(e){e&&(this.gl.deleteTexture(e.sharp),this.drop(e.near),this.drop(e.far))}patchScreen(e,t,i,a){if(!this.ok)return;let o=this.screens[e];if(!o)return;let{w:l,h:c}=Ae(t);if(i<0||a<0||i+l>o.w||a+c>o.h)return;let r=this.gl;r.bindTexture(r.TEXTURE_2D,o.sharp),r.pixelStorei(r.UNPACK_PREMULTIPLY_ALPHA_WEBGL,!1),r.texSubImage2D(r.TEXTURE_2D,0,i,a,r.RGBA,r.UNSIGNED_BYTE,t),r.generateMipmap(r.TEXTURE_2D)}reblur(e){if(!this.ok)return;let t=this.screens[e];t&&(t.near=this.blurred(t.sharp,t.w,t.h,K,t.near),t.far=this.blurred(t.sharp,t.w,t.h,Math.max(this.farBlur,K),t.far))}setBlur(e){if(!(!this.ok||e===this.farBlur)){this.farBlur=e;for(let t of[this.screens.content,this.screens.revealed])t&&(t.far=this.blurred(t.sharp,t.w,t.h,Math.max(e,K),t.far))}}clear(){if(!this.ok)return;let e=this.gl;e.bindFramebuffer(e.FRAMEBUFFER,null),e.viewport(0,0,this.canvas.width,this.canvas.height),e.clearColor(0,0,0,0),e.clear(e.COLOR_BUFFER_BIT)}blankTexture(){if(!this.blank){let e=this.gl;this.blank=e.createTexture(),e.bindTexture(e.TEXTURE_2D,this.blank),e.texImage2D(e.TEXTURE_2D,0,e.RGBA,1,1,0,e.RGBA,e.UNSIGNED_BYTE,new Uint8Array(4)),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.NEAREST)}return this.blank}render(e,t,i,a,o={}){var b,g,P,R;if(!this.ok)return;let l=this.screens.content;if(!l&&!this.alpha)return;if(!e&&this.alpha){this.clear();return}let c=o.same?l:(b=this.screens.revealed)!=null?b:l,r=this.gl,s=this.canvas.width,v=this.canvas.height;r.bindFramebuffer(r.FRAMEBUFFER,null),r.viewport(0,0,s,v),r.disable(r.BLEND);let u=this.main;r.useProgram(u.p);let m=l?null:this.blankTexture();for(let p=0;p<6;p++){let S=p<3?l:c,L=S?p%3===0?S.sharp:p%3===1?S.near.tex:S.far.tex:m;r.activeTexture(r.TEXTURE0+p),r.bindTexture(r.TEXTURE_2D,L),r.uniform1i(u.loc(et[p]),p)}r.uniform2f(u.loc("uSize"),this.sizePt.w,this.sizePt.h),r.uniform2f(u.loc("uPx"),s,v);let f=!!e;if(r.uniform1i(u.loc("uLive"),f?1:0),!e){r.uniform1i(u.loc("uRevealed"),0),this.quadDraw(u);return}let E=l?Math.min(Math.max((g=o.gain)!=null?g:1,0),1):0,A=e.energy*E,x=e.gravity*E,d=this.field;d[0]=e.ox,d[1]=e.oy,d[2]=e.spine,d[3]=e.radius,d[4]=e.squash,d[5]=e.time,d[6]=A,d[7]=e.swell,d[8]=e.width,d[9]=e.height,d[10]=x,d[11]=e.glow,d[12]=e.clearRadius,d[13]=e.rim,d[14]=e.tilt,d[15]=e.ring?1:0,d[16]=e.hold,d[17]=e.launched?1:0,d[18]=e.hairClearRadius,r.uniform1fv(u.loc("uF"),d);let M=A>0;r.uniform1i(u.loc("uContent"),e.hasCleared?0:1),r.uniform1i(u.loc("uRevealed"),e.launched?1:0),r.uniform1i(u.loc("uLens"),M||x>0?1:0),r.uniform1i(u.loc("uSame"),o.same||c===l?1:0),r.uniform1i(u.loc("uRound"),o.round?1:0),r.uniform1f(u.loc("uFloor"),Math.min(Math.max((P=o.floor)!=null?P:this.alpha?0:1,0),1)),r.uniform1f(u.loc("uRelease"),Math.max((R=o.release)!=null?R:0,0)),r.uniform1f(u.loc("uAmplitude"),t.amplitude),r.uniform1f(u.loc("uLensWidth"),t.lensWidth),r.uniform1f(u.loc("uAberration"),t.aberration),r.uniform1f(u.loc("uBlur"),M?Math.max(t.blur,K):0),r.uniform1f(u.loc("uBlurAhead"),t.blurAhead),r.uniform1f(u.loc("uBlurBehind"),t.blurBehind),r.uniform1f(u.loc("uNear"),K);let y=Math.min(t.palette.colors.length,9);if(this.palKey!==t.palette){this.palKey=t.palette;for(let p=0;p<y;p++)this.pal.set(ne(t.palette.colors[p]),p*3);this.ahead.set(ne(t.palette.ahead)),this.behind.set(ne(t.palette.behind))}if(r.uniform3fv(u.loc("uPal"),this.pal),r.uniform1i(u.loc("uPalCount"),Math.max(y,1)),r.uniform3fv(u.loc("uAhead"),this.ahead),r.uniform3fv(u.loc("uBehind"),this.behind),r.uniform1f(u.loc("uLead"),t.lead),r.uniform1f(u.loc("uTail"),t.tail),r.uniform1f(u.loc("uStrength"),t.strength),r.uniform1f(u.loc("uRimWidth"),t.rimWidth),r.uniform1f(u.loc("uRimSoftness"),t.rimSoftness),r.uniform1f(u.loc("uCorner"),t.cornerRadius),r.uniform1f(u.loc("uUneven"),t.rimUnevenness),r.uniform1f(u.loc("uPulse"),t.rimPulse),r.uniform1f(u.loc("uHairW"),t.hairlineWidth),r.uniform1f(u.loc("uHairO"),t.hairlineOpacity),r.uniform1f(u.loc("uHairWhite"),t.hairlineWhite),r.uniform3fv(u.loc("uLumps"),i),this.quadDraw(u),a&&a.count>0){let p=this.dot;r.enable(r.BLEND),r.blendFunc(r.ONE,r.ONE_MINUS_SRC_ALPHA),r.useProgram(p.p),r.uniform2f(p.loc("uSize"),this.sizePt.w,this.sizePt.h);let S=s/this.sizePt.w;r.uniform1f(p.loc("uScale"),S),r.uniform1f(p.loc("uPoint"),Math.ceil((t.particleSize+1)*S)+2),r.bindBuffer(r.ARRAY_BUFFER,this.dots),this.dotsSize<a.data.length&&(r.bufferData(r.ARRAY_BUFFER,a.data.byteLength,r.DYNAMIC_DRAW),this.dotsSize=a.data.length),r.bufferSubData(r.ARRAY_BUFFER,0,a.data,0,a.count*3),r.enableVertexAttribArray(0),r.vertexAttribPointer(0,3,r.FLOAT,!1,0,0),r.drawArrays(r.POINTS,0,a.count),r.disable(r.BLEND)}}prime(e,t,i,a,o={}){if(!this.ok)return;let l=this.gl;l.enable(l.SCISSOR_TEST),l.scissor(0,0,1,1),this.render(e,t,i,a,o),l.disable(l.SCISSOR_TEST),this.clear()}dispose(){if(!this.ok)return;let e=this.gl;this.dropScreen(this.screens.content),this.dropScreen(this.screens.revealed),this.screens={content:null,revealed:null},this.blank&&e.deleteTexture(this.blank),this.blank=null;for(let t of this.scratches.values())this.drop(t);this.scratches.clear();for(let t of[this.main,this.blur,this.copy,this.dot])e.deleteProgram(t.p);e.deleteBuffer(this.quad),e.deleteBuffer(this.dots)}};var tt=393*852,nt=`
-html[data-lg-turn] { view-transition-name: root !important; }
-html[data-lg-turn] [data-lg-turn-band] { view-transition-name: lg-turn-band !important; }
-html[data-lg-turn] [data-lg-turn-keep] { view-transition-name: lg-turn-keep !important; }
-@keyframes lg-turn-hold { from { opacity: 1; } to { opacity: 1; } }
-html[data-lg-turn]::view-transition { pointer-events: none; }
-html[data-lg-turn]::view-transition-group(*) { animation: lg-turn-hold 86400s linear both; }
-html[data-lg-turn]::view-transition-image-pair(*) { isolation: auto; }
-html[data-lg-turn]::view-transition-old(*),
-html[data-lg-turn]::view-transition-new(*) { animation: none; mix-blend-mode: normal; opacity: 1; }
-html[data-lg-turn]::view-transition-old(root) { z-index: 2; }
-html[data-lg-turn]::view-transition-new(root) { z-index: 1; }
-html[data-lg-turn]::view-transition-group(lg-turn-band) { z-index: 2147483646; }
-html[data-lg-turn]::view-transition-group(lg-turn-keep) { z-index: 2147483647; }
-html[data-lg-turn]::view-transition-old(lg-turn-band),
-html[data-lg-turn]::view-transition-old(lg-turn-keep) { display: none; }
-`,J,ie=!1;function Pe(){if(J!==void 0)return J;J=null;let n=document.createElement("canvas"),e=new ae(n,{alpha:!0});if(!e.ok)return null;n.setAttribute("aria-hidden","true"),n.setAttribute("data-lg-turn-band",""),n.style.cssText="position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;margin:0",n.addEventListener("webglcontextlost",()=>{n.remove(),J=void 0});let t={canvas:n,renderer:e,cut:null,origin:null};try{let i=document.createElement("style");i.textContent=nt,document.head.appendChild(i);let a=document.createElement("style");document.head.appendChild(a);let o=a.sheet;o&&(o.insertRule("html[data-lg-turn]::view-transition-old(root) {}",0),t.cut=o.cssRules[0],t.origin=t.cut)}catch{}return J=t,t}var rt=n=>{let e=n.replace("#",""),t=parseInt(e.length===3?e.replace(/./g,"$&$&"):e,16)||0;return[t>>16,t>>8&255,t&255]},Fe=(n,e,t)=>[n[0]+(e[0]-n[0])*t,n[1]+(e[1]-n[1])*t,n[2]+(e[2]-n[2])*t];function at(n){let[e,t,i,a]=[0,1,2,3].map(o=>rt(n[o%n.length]));return{colors:[t,i,e,a,t,Fe(i,a,.5),Fe(t,e,.5)],ahead:a,behind:e}}var Me=(n,e=0,t=1)=>Math.min(t,Math.max(e,n));function he(){return typeof document!="undefined"&&!document.hidden&&typeof document.startViewTransition=="function"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!ie&&!!Pe()}function Le({from:n,colors:e,change:t,done:i,lean:a=.028,leanMs:o=260,letGo:l=240}){if(!he())return!1;let c=Pe(),{canvas:r,renderer:s}=c;ie=!0;let v=document.documentElement,u=innerWidth,m=innerHeight,f=Me(Math.sqrt(u*m/tt),.6,2.2),E=u/f,A=m/f,x=xe("center");Object.assign(x,{anticipation:0,pull:0,inhale:0,gatherGlow:0,gatherDots:0}),x.palette=at(e),x.cornerRadius=0,x.hairlineWidth/=Math.sqrt(f),x.particleSize/=Math.sqrt(f);let d=le(x),M=Te(x),y={data:new Float32Array(M.length*3),count:0},b=ue(),g={x:0,y:0,a:0},P=n.getBoundingClientRect(),R=P.width>0?P:null,p=R?R.left+R.width/2:u/2,S=R?R.top+R.height/2:m/2,L=R?{x:R.left,y:R.top,w:R.width,h:R.height}:{x:p-29*f,y:S-29*f,w:58*f,h:58*f},W={x:L.x/f,y:L.y/f,w:L.w/f,h:L.h/f},X=Math.min(1.5,devicePixelRatio||1);r.width=Math.max(1,Math.round(u*X)),r.height=Math.max(1,Math.round(m*X)),r.style.width=u+"px",r.style.height=m+"px",s.clear(),s.clearScreen("content"),s.clearScreen("revealed"),document.body.appendChild(r);let V=()=>{let T=b.radius-Q;if(T<=0)return"none";let z=[],Z=(H,Y)=>z.push(`${H.toFixed(1)}px ${Y.toFixed(1)}px`);for(let[H,Y]of[[-.02,-.02],[1.02,-.02],[1.02,1.02],[-.02,1.02],[-.02,-.02]])Z(H*u,Y*m);let me=Math.cos(b.tilt),fe=Math.sin(b.tilt);for(let H=0;H<=56;H++){let Y=H/56*Math.PI*2,de=((Math.cos(Y)>=0?b.spine:-b.spine)+T*Math.cos(Y))/b.squash,pe=T*Math.sin(Y);Z((b.ox+me*de-fe*pe)*f,(b.oy+fe*de+me*pe)*f)}return`polygon(evenodd, ${z.join(", ")})`},_=null,B=null,C=c.cut,I=()=>{C&&(C.style.clipPath="",C.style.transformOrigin="")},k=()=>{try{_==null||_.skipTransition()}catch{}},N=["pointerdown","wheel","keydown"],O=()=>{_=null,B==null||B.cancel(),B=null,I();for(let T of N)removeEventListener(T,k,!0);v.removeAttribute("data-lg-turn"),n.removeAttribute("data-lg-turn-keep")},D=!1,q=()=>{if(!D){D=!0,k(),s.lost||s.clear(),r.remove(),ie=!1;try{i==null||i()}catch{}}};v.setAttribute("data-lg-turn",""),R&&n.setAttribute("data-lg-turn-keep",""),C&&(C.style.transformOrigin=`${p.toFixed(1)}px ${S.toFixed(1)}px`);let h=0,U;try{U=document.startViewTransition(()=>{t()})}catch{v.removeAttribute("data-lg-turn"),n.removeAttribute("data-lg-turn-keep"),r.remove(),ie=!1,t();try{i==null||i()}catch{}return!0}_=U,U.finished.catch(()=>{}).then(O),U.ready.then(()=>{try{let T=1-a;B=v.animate([{transform:"none",filter:"brightness(1)"},{transform:`scale(${T})`,filter:"brightness(.97)",offset:o/(o+l),easing:"cubic-bezier(.3,0,.2,1)"},{transform:"none",filter:"brightness(1)"}],{duration:o+l,fill:"both",easing:"linear",pseudoElement:"::view-transition-old(root)"})}catch{}for(let T of N)addEventListener(T,k,{capture:!0,passive:!0});setTimeout(()=>{h=performance.now(),requestAnimationFrame(G)},Math.max(0,o-40))},()=>{h=performance.now(),requestAnimationFrame(G)});function G(){if(D)return;if(s.lost)return q();let T=Me((performance.now()-h)/(d*1e3));if(T>=1)return q();Re(T,W,E,A,x,null,b),_&&(b.hasCleared?(k(),_=null,I()):C&&(C.style.clipPath=V()));let z=0;for(let Z of M)ye(Z,b,W,x,g),!(g.a<=.002)&&(y.data[z*3]=g.x,y.data[z*3+1]=g.y,y.data[z*3+2]=Math.floor(Z.size*10)+Math.min(g.a,.999),z++);y.count=z,s.setSize(E,A),s.render(b,x,Se(T*d,E,A,0,x.rimPulse),y,{floor:0,gain:0,round:!0,same:!0,release:0}),requestAnimationFrame(G)}return!0}return Ge(it);})();
+  // Weaker as it comes on and as it leaves the screen.
+  float entry = mix(0.2, 1.0, 4.0 * uProgress * (1.0 - uProgress));
+  float bodyA = intensity * uAlpha * entry;
+  float high = band * uAlpha * entry * uSwell;
+  vec3 emit = (col * fresnel * 0.55 + vec3(spec) * 1.1) * high;
+  gl_FragColor = dusked(vec4(col * bodyA + emit, min(bodyA + (fresnel * 0.4 + spec * 0.9) * high, 1.0)) * clear);
+}`,X={gather:620,hold:1,strike:1,snap:440,release:220,run:2700,tight:28,curve:.12,alpha:1.1,brightness:1.15,dim:1.15,swell:.15,tones:0,soft:1.2,dusk:.09,peek:.08,ramp:140,edge:0,palette:{a:[.3868,.4775,.9051],b:[.3987,.2431,.0931],c:[.5,.5,.5],d:[.4333,.0268,.7671]}},ve=.03,be=`
+html[data-lg-band] { view-transition-name: root !important; }
+html[data-lg-band] [data-lg-band-canvas] { view-transition-name: lg-band !important; }
+@keyframes lg-band-hold { from { opacity: 1; } to { opacity: 1; } }
+html[data-lg-band]::view-transition { pointer-events: none; }
+html[data-lg-band]::view-transition-group(*) { animation: lg-band-hold 86400s linear both; }
+html[data-lg-band]::view-transition-image-pair(*) { isolation: auto; }
+html[data-lg-band]::view-transition-old(*),
+html[data-lg-band]::view-transition-new(*) { animation: none; mix-blend-mode: normal; opacity: 1; }
+html[data-lg-band]::view-transition-old(root) { z-index: 2; }
+html[data-lg-band]::view-transition-new(root) { z-index: 1; }
+html[data-lg-band]::view-transition-group(lg-band) { z-index: 2147483646; }
+html[data-lg-band]::view-transition-old(lg-band) { display: none; }
+`,v=(o,t=0,i=1)=>Math.min(i,Math.max(t,o)),O=o=>o*o*(3-2*o),S,_=!1;function ae(){if(S!==void 0)return S;S=null;let o=document.createElement("canvas"),t=o.getContext("webgl",{alpha:!0,antialias:!1,premultipliedAlpha:!0});if(!t)return null;let i=(n,c)=>{let l=t.createShader(n);return l?(t.shaderSource(l,c),t.compileShader(l),l):null},p=i(t.VERTEX_SHADER,pe),d=i(t.FRAGMENT_SHADER,ge),r=t.createProgram();if(!p||!d||!r||(t.attachShader(r,p),t.attachShader(r,d),t.linkProgram(r),!t.getProgramParameter(r,t.LINK_STATUS)))return null;t.useProgram(r),t.bindBuffer(t.ARRAY_BUFFER,t.createBuffer()),t.bufferData(t.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),t.STATIC_DRAW);let e=t.getAttribLocation(r,"a");t.enableVertexAttribArray(e),t.vertexAttribPointer(e,2,t.FLOAT,!1,0,0);let a={};for(let n of["uRes","uTime","uProgress","uAlpha","uTight","uTravel","uHue","uBrightness","uSwell","uCurve","uCenter","uFrom","uOrigin","uEdge","uWake","uLine","uDots","uDpr","uLinger","uUnder","uUnderR","uUnderA","uDusk","uTones","uStops","uC0","uC1","uC2","uC3","uPalA","uPalB","uPalC","uPalD"])a[n]=t.getUniformLocation(r,n);o.setAttribute("aria-hidden","true"),o.setAttribute("data-lg-band-canvas",""),o.style.cssText="position:fixed;left:0;top:0;z-index:2147483000;pointer-events:none;margin:0",o.addEventListener("webglcontextlost",()=>{o.remove(),S=void 0});let w=null;try{let n=document.createElement("style");n.textContent=be,document.head.appendChild(n);let c=document.createElement("style");document.head.appendChild(c),c.sheet&&(c.sheet.insertRule("html[data-lg-band]::view-transition-old(root) {}",0),w=c.sheet.cssRules[0])}catch{}return S={canvas:o,gl:t,at:a,hue:Math.random()*.4,born:performance.now(),rule:w},S}function xe({zone:o,along:t,lag:i,center:p}){let e=i+o,a=Math.ceil((e+o+1.5*t)/4),w=a*4,n=document.createElement("canvas");n.width=96,n.height=a;let c=n.getContext("2d");if(!c)return null;let l=c.createImageData(n.width,n.height);for(let g=0;g<96;g++){let M=v(((g+.5)/96-p)/.5,-1,1),m=e-i*M*M;for(let C=0;C<a;C++){let E=v(((C+.5)*4-m+o)/(2*o));l.data[(C*n.width+g)*4+3]=Math.round(255*E*E*(3-2*E))}}c.putImageData(l,0,0);let b=n.toDataURL("image/png"),x={url:b,length:w,crest:e,ok:!1},y=new Image;return y.onload=()=>void(x.ok=!0),y.src=b,x}function j(){return typeof document!="undefined"&&!document.hidden&&typeof document.startViewTransition=="function"&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!_&&!!ae()}function oe({from:o,change:t,done:i,colors:p=null}){if(!j())return!1;let d=ae(),{canvas:r,gl:e,at:a,rule:w}=d,n=X;_=!0;let c=document.documentElement,l=innerWidth,b=innerHeight,x=Math.min(1.5,devicePixelRatio||1),y=o.getBoundingClientRect(),g=y.width>0?{x:y.left+y.width/2,y:y.top+y.height/2}:{x:l/2,y:0},m={start:-.2,end:1+Math.max(.2,Math.sqrt(4.6/n.tight))+n.curve},C=v(g.x/l),E=s=>{let u=m.start+(m.end-m.start)*s,h=[],T=(A,f)=>h.push(`${A.toFixed(1)}px ${f.toFixed(1)}px`);for(let A=0;A<=32;A++){let f=-.02+1.04*A/32,F=v((f-C)/.5,-1,1);T(f*l,(u-n.curve*F*F)*b)}return T(1.02*l,(u+3)*b),T(-.02*l,(u+3)*b),`polygon(${h.join(", ")})`},D=b,z=Math.max(0,n.soft)*.5*D/Math.sqrt(n.tight),P=z>0?xe({zone:z,along:D,lag:n.curve*D,center:C}):null,re=(1+n.curve+z/D-m.start)/(m.end-m.start);r.width=Math.round(l*x),r.height=Math.round(b*x),r.style.width=`${l}px`,r.style.height=`${b}px`,e.viewport(0,0,r.width,r.height),e.uniform2f(a.uRes,r.width,r.height),e.uniform1f(a.uTight,n.tight),e.uniform2f(a.uTravel,m.start,m.end),e.uniform1f(a.uHue,d.hue),e.uniform1f(a.uBrightness,n.brightness),e.uniform1f(a.uSwell,n.swell),e.uniform1f(a.uCurve,n.curve),e.uniform1f(a.uCenter,C),e.uniform1f(a.uFrom,0),e.uniform2f(a.uOrigin,g.x*x,g.y*x),e.uniform1f(a.uEdge,0),e.uniform1f(a.uTones,n.tones),e.uniform1f(a.uWake,0),e.uniform1f(a.uLine,30*x),e.uniform1f(a.uDots,0),e.uniform1f(a.uDpr,x),e.uniform1f(a.uLinger,.5),e.uniform4f(a.uUnder,0,0,0,0),e.uniform1f(a.uUnderR,0),e.uniform1f(a.uUnderA,0);let U=p&&p.length?p:null;if(e.uniform1f(a.uStops,U?1:0),U)for(let s=0;s<4;s++){let u=U[s%U.length].replace("#",""),h=parseInt(u.length===3?u.replace(/./g,"$&$&"):u,16)||0;e.uniform3f(a[`uC${s}`],(h>>16)/255,(h>>8&255)/255,(h&255)/255)}let{a:$,b:W,c:N,d:q}=n.palette;e.uniform3f(a.uPalA,$[0],$[1],$[2]),e.uniform3f(a.uPalB,W[0],W[1],W[2]),e.uniform3f(a.uPalC,N[0],N[1],N[2]),e.uniform3f(a.uPalD,q[0],q[1],q[2]),e.clearColor(0,0,0,0),e.clear(e.COLOR_BUFFER_BIT),document.body.appendChild(r);let k=null,H=!1,L=w==null?void 0:w.style,R=(s,u)=>{L&&(L.setProperty(s,u),s.startsWith("mask")&&L.setProperty("-webkit-"+s,u))},Y=()=>{L&&(L.cssText="")},B=()=>{try{k==null||k.skipTransition()}catch{}},K=["pointerdown","wheel","keydown"],ie=()=>{k=null,Y();for(let s of K)removeEventListener(s,B,!0);c.removeAttribute("data-lg-band")},J=()=>{if(!H){H=!0,B(),e.clear(e.COLOR_BUFFER_BIT),r.remove(),_=!1;try{i==null||i()}catch{}}};c.setAttribute("data-lg-band",""),R("transform-origin",`${g.x.toFixed(1)}px ${g.y.toFixed(1)}px`);let I;try{I=document.startViewTransition(()=>{t()})}catch{c.removeAttribute("data-lg-band"),Y(),r.remove(),_=!1,t();try{i==null||i()}catch{}return!0}k=I,I.finished.catch(()=>{}).then(ie);let se=performance.now(),Q="gather",Z=0,ee=1,G=1,te=!1;I.ready.then(()=>{for(let s of K)addEventListener(s,B,{capture:!0,passive:!0})},()=>{});function ne(){var A;if(H)return;if((A=e.isContextLost)!=null&&A.call(e))return J();let s=performance.now(),u,h,T;if(Q==="gather"){let f=v((s-se)/n.gather);u=n.hold*O(f)*f,T=O(f),h=n.peek*O(f),f>=1&&(Q="run",Z=s,ee=u,G=T)}else{let f=s-Z,F=v(f/n.run);if(u=ee*Math.max(0,1-f/n.release)**2,h=n.peek+(1-n.peek)*(1-(1-F)**2.4),T=(1-F)**1.2*(G+(1-G)*O(v(f/n.ramp))),k)if(h>=re)B(),k=null;else if(P!=null&&P.ok){te||(te=!0,R("clip-path","none"),R("mask-image",`url("${P.url}")`),R("mask-size",`${l}px ${P.length}px`),R("mask-repeat","no-repeat"));let ue=(m.start+(m.end-m.start)*h)*D-P.crest;R("mask-position",`0px ${ue.toFixed(1)}px`)}else R("clip-path",E(h));if(F>=1)return J()}k&&R("transform",u>.001?`scale(${(1-ve*u).toFixed(4)})`:"none"),e.uniform1f(a.uTime,(s-d.born)/1e3),e.uniform1f(a.uProgress,h),e.uniform1f(a.uAlpha,v(T*n.alpha,0,1.5)),e.uniform1f(a.uDusk,v(n.dusk)*v(u)),e.clear(e.COLOR_BUFFER_BIT),e.drawArrays(e.TRIANGLE_STRIP,0,4),requestAnimationFrame(ne)}return requestAnimationFrame(ne),!0}return he(we);})();
 
 /* Liquid Glass for the HarrisonCN profile: the shared core.
    Black or white stage, one ice-to-cobalt accent, clear glass that bends what is behind it.
@@ -622,9 +418,6 @@ var LiquidGlass = (function () {
     return svg;
   }
 
-  /* The turn's colours, as the first versions had them: deep, vivid, light, pale. */
-  var DAWN = ["#5a3fd8", "#e0559e", "#ff8a5b", "#ffd9c2"];   // into glass
-  var TIDE = ["#1f3a8a", "#3ea8f5", "#9fd8ff", "#eaf7ff"];   // back to the original
 
   /* Build elements by hand: GitHub enforces Trusted Types, which blocks innerHTML. */
   var SVGNS = "http://www.w3.org/2000/svg";
@@ -1072,9 +865,10 @@ var LiquidGlass = (function () {
       var r = btn && btn.isConnected ? btn.getBoundingClientRect() : null;
       var from = r && r.width ? [r.left + r.width / 2, r.top + r.height / 2] : [innerWidth / 2, innerHeight / 2];
       var going = !on;
-      /* The turn of the first versions: a ring of colour opens from the button and the new page is
-         there behind it. Nothing heavy runs while it does: no refraction, no rise, the light holds
-         still; all of that waits until the ring has gone. */
+      /* The turn of the kit's docs site, its theme switch: the page leans in towards the button,
+         then a band of light comes down from the top with the new page behind it. Nothing heavy
+         runs while it does: no refraction, no rise, the light holds still; all of that waits
+         until the band has gone. */
       var T = cfg.turn || (typeof LGTurn !== "undefined" ? LGTurn : null);
       if (T && btn && btn.isConnected && !turning && T.canTurn()) {
         turning = true;
@@ -1082,7 +876,7 @@ var LiquidGlass = (function () {
         var played = false;
         try {
           played = T.turnPage({
-            from: btn, colors: going ? DAWN : TIDE,
+            from: btn,
             change: function () { if (going) apply(from); else restore(); },
             done: function () {
               turning = false;
@@ -1276,7 +1070,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "4.0.0";
+  var VERSION = "4.1.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625, dl: DL };
