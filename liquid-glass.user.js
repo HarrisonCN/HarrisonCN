@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         HarrisonCN · Liquid Glass
 // @namespace    https://github.com/HarrisonCN
-// @version      4.3.0
+// @version      4.4.0
 // @description  Adds a Liquid Glass button to the top right of the first card on the HarrisonCN profile. Press it to turn the whole page into liquid glass; press again or reload to go back.
 // @match        https://github.com/*
 // @grant        GM_xmlhttpRequest
@@ -1474,11 +1474,11 @@ var LiquidGlass = (function () {
 
   var CSS = [
     ":root{--lg-base:#F8F9FB;--lg-ink:#0b0c0e;--lg-acc:#1f4fd8;--lg-ice:#8fd3ff;--lg-pane:rgba(250,251,253,.58);--lg-pane2:rgba(250,251,253,.38);--lg-blur:30px;",
-    "--lg-tint:rgba(255,255,255,.10);--lg-tint2:rgba(255,255,255,.02);--lg-hi:rgba(255,255,255,.95);--lg-lo:rgba(255,255,255,.40);--lg-side:rgba(255,255,255,.6);",
+    "--lg-tint:rgba(255,255,255,.035);--lg-tint2:rgba(255,255,255,0);--lg-hi:rgba(255,255,255,.95);--lg-lo:rgba(255,255,255,.40);--lg-side:rgba(255,255,255,.6);",
     "--lg-edge:rgba(10,12,16,.09);--lg-line:rgba(10,12,16,.045);--lg-line5:rgba(10,12,16,.10);--lg-halo:rgba(248,249,251,.9);",
     "--lg-shadow:0 18px 40px -22px rgba(10,12,16,.30),0 12px 30px -16px rgba(31,79,216,.14);--lg-glow:rgba(31,79,216,.075);--lg-rim1:rgba(255,255,255,.95);--lg-rim2:rgba(255,255,255,.2);--lg-rim3:rgba(255,255,255,.06);--lg-rim4:rgba(255,255,255,.6);--lg-f1:rgba(143,211,255,.55);--lg-f2:rgba(110,226,206,.42);--lg-f3:rgba(255,196,146,.38)}",
     "html.lg-dark{--lg-base:#050608;--lg-ink:#f3f5f8;--lg-pane:rgba(14,16,21,.58);--lg-pane2:rgba(14,16,21,.40);",
-    "--lg-tint:rgba(255,255,255,.045);--lg-tint2:rgba(255,255,255,.008);--lg-hi:rgba(255,255,255,.55);--lg-lo:rgba(255,255,255,.10);--lg-side:rgba(255,255,255,.22);",
+    "--lg-tint:rgba(255,255,255,.018);--lg-tint2:rgba(255,255,255,0);--lg-hi:rgba(255,255,255,.55);--lg-lo:rgba(255,255,255,.10);--lg-side:rgba(255,255,255,.22);",
     "--lg-edge:rgba(0,0,0,.65);--lg-line:rgba(255,255,255,.035);--lg-line5:rgba(255,255,255,.08);--lg-halo:rgba(5,6,8,.8);",
     "--lg-shadow:0 22px 50px -24px rgba(0,0,0,.9),0 12px 32px -16px rgba(80,150,255,.16);--lg-glow:rgba(143,211,255,.085);--lg-rim1:rgba(255,255,255,.5);--lg-rim2:rgba(255,255,255,.1);--lg-rim3:rgba(255,255,255,.03);--lg-rim4:rgba(255,255,255,.3);--lg-f1:rgba(60,130,255,.30);--lg-f2:rgba(40,190,170,.22);--lg-f3:rgba(255,150,90,.15)}",
 
@@ -1560,11 +1560,12 @@ var LiquidGlass = (function () {
     "@keyframes lg-rise-o{from{opacity:.25}to{opacity:1}}",
     "@keyframes lg-rise{from{opacity:.25;transform:translate3d(0,8px,0) scale(.985)}to{opacity:1;transform:none}}",
 
-    /* the material: clear glass with a bright rim, a neutral shadow and a faint cold one */
+    /* the material: a clear pane of glass, almost no white and only a breath of blur, with a bright rim,
+       a neutral shadow and a faint cold one */
     "html.lg-on .lg-glass{border-radius:var(--lg-r,22px)!important;border-color:transparent!important;",
-    "background:radial-gradient(220px circle at var(--mx,30%) var(--my,0%),color-mix(in srgb,var(--lg-ice) 14%,transparent),transparent 70%),",
+    "background:radial-gradient(220px circle at var(--mx,30%) var(--my,0%),color-mix(in srgb,var(--lg-ice) 8%,transparent),transparent 70%),",
     "linear-gradient(160deg,var(--lg-tint),var(--lg-tint2) 55%,var(--lg-tint))!important;",
-    "-webkit-backdrop-filter:blur(3px) saturate(115%);backdrop-filter:blur(3px) saturate(115%);",
+    "-webkit-backdrop-filter:blur(1px) saturate(110%);backdrop-filter:blur(1px) saturate(110%);",
     "box-shadow:inset 0 1px 0 var(--lg-hi),inset 0 -1px 0 var(--lg-lo),inset 1px 0 0 var(--lg-side),inset -1px 0 0 var(--lg-side),",
     "inset 0 0 0 .5px var(--lg-edge),var(--lg-shadow)!important}",
     "html.lg-on img.lg-glass{transform:translateZ(0)}",
@@ -1673,16 +1674,18 @@ var LiquidGlass = (function () {
     return '<defs><linearGradient id="lgRim" x1="0" y1="0" x2="1" y2="1">' +
       '<stop offset="0" stop-color="#fff" stop-opacity="' + o(0.95) + '"/><stop offset=".32" stop-color="#fff" stop-opacity="' + o(0.2) + '"/>' +
       '<stop offset=".62" stop-color="#fff" stop-opacity="' + o(0.06) + '"/><stop offset="1" stop-color="#fff" stop-opacity="' + o(0.6) + '"/></linearGradient>' +
-      '<linearGradient id="lgSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="' + o(0.22) + '"/>' +
+      '<linearGradient id="lgSheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="' + o(0.09) + '"/>' +
       '<stop offset=".24" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>' +
       '<rect width="' + w + '" height="' + h + '" rx="28" fill="url(#lgSheen)"/>' +
       '<rect x="1" y="1" width="' + (w - 2) + '" height="' + (h - 2) + '" rx="27" fill="none" stroke="url(#lgRim)" stroke-width="2"/>' +
-      '<rect x="4" y="4" width="' + (w - 8) + '" height="' + (h - 8) + '" rx="24" fill="none" stroke="#fff" stroke-opacity="' + o(0.16) + '" stroke-width="1"/>';
+      '<rect x="4" y="4" width="' + (w - 8) + '" height="' + (h - 8) + '" rx="24" fill="none" stroke="#fff" stroke-opacity="' + o(0.08) + '" stroke-width="1"/>';
   }
   function glassify(svg, dark) {
     var vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
     var out = svg.replace(/(<g clip-path="url\(#tile\)">\s*<rect width="[\d.]+" height="[\d.]+" )fill="[^"]*"/, '$1fill="none"')
       .replace(/"#e3e3e8"/g, '"rgba(29,29,31,.08)"')
+      /* the Minimal Cursors sketch sheet turns to tracing paper */
+      .replace(/"#fcfbf7"/g, '"rgba(252,251,247,.5)"').replace(/"#18191c"/g, '"rgba(24,25,28,.45)"')
       .replace(/"#(?:1c1c1e|1f1f23)"/g, '"rgba(255,255,255,.09)"')
       .replace(/#(ff8a5b|ffd9c2|e0559e|7b6cf6|3ea8f5|2997ff|0066cc|9fd3ff|281e5a|14142a|0d0d16)\b/gi, function (m, c) { return ACCENT[c.toLowerCase()]; });
     if (vb) out = out.replace(/<\/svg>\s*$/, rim(+vb[1], +vb[2], dark) + "</svg>");
@@ -1780,7 +1783,7 @@ var LiquidGlass = (function () {
     if (w < 24 || h < 18) return;
     if (w * h > 1600000 || slow > 1) return;
     var id = filterFor(w, h, r);
-    el.style.setProperty("backdrop-filter", "url(#" + id + ") blur(3px) saturate(115%)");
+    el.style.setProperty("backdrop-filter", "url(#" + id + ") blur(1px) saturate(110%)");
   }
 
   /* ---------------------------------------------------------------- the light */
@@ -2301,7 +2304,7 @@ var LiquidGlass = (function () {
   var OWNER = "harrisoncn";
   /* On the hero card the button sits just right of the round download button drawn into the card,
      as fractions of the card, so the two keep their places at any width. */
-  var VERSION = "4.3.0";
+  var VERSION = "4.4.0";
   /* the round download button drawn into the hero (1280x720): centre and radius, as fractions of the picture */
   var DL = { cx: 1006 / 1280, cy: 64 / 720, r: 28 / 1280 };
   var HERO = { x: 0.81875, y: 0.05, w: 0.153125, h: 0.077778, fs: 0.015625, ratio: 0.5625, dl: DL };
