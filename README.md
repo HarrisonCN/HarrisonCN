@@ -31,7 +31,7 @@
   <img alt="Motionary by the numbers: 262 Web Components, 214 scroll presets, 156 effects, 6 frameworks." src="./assets/numbers-light.svg" width="100%">
 </picture>
 
-<a href="https://github.com/HarrisonCN/personal-blog"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/blog-dark.svg"><img alt="Personal Blog. Liquid-glass UI, a breathing background and cursor trails." src="./assets/blog-light.svg" width="49%"></picture></a>&nbsp;<a href="https://github.com/HarrisonCN/personal-blog-template"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/template-dark.svg"><img alt="Blog Template. A personal blog, ready to use." src="./assets/template-light.svg" width="49%"></picture></a>
+<a href="https://github.com/HarrisonCN/MinimalCursors"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cursors-dark.svg"><img alt="Minimal Cursors. 40 animated cursors, four themes, and a fluid particle trail." src="./assets/cursors-light.svg" width="49%"></picture></a>&nbsp;<a href="https://github.com/HarrisonCN/personal-blog-template"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/template-dark.svg"><img alt="Blog Template. A personal blog, ready to use." src="./assets/template-light.svg" width="49%"></picture></a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/contributions-dark.svg">
